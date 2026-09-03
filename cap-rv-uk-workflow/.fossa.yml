@@ -1,0 +1,9 @@
+version: 3
+server: https://ford.fossa.com
+oidc:
+  providerId: 14
+  saUsername: sa-cap-fossa
+project:
+  team: cap_rv_uk-61226
+  name: cap-rv-uk-workflow
+  policy: Internal Facing Use Only

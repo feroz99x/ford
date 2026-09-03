@@ -1,0 +1,102 @@
+# Schema Baseline: LPRVAL
+# Product: Red Book LCV (Product ID 1202)
+# BQ Target: cap_valuations.lcv_red_book
+# Description: Used LCV trade valuations at different mileage bands and condition grades.
+#
+# This file is the static schema contract for data integrity validation.
+# The Airflow DAG compares the .schema.csv from each downloaded ZIP
+# against this baseline. If a mismatch is found the task fails and
+# no data is uploaded to GCS or loaded to BigQuery.
+#
+# Do NOT modify this file unless CAP HPI has intentionally changed
+# the schema and the team has reviewed and accepted the change.
+# Generated from: LPRVAL.Jun.schema.csv (June 2026 edition)
+# Total fields: 40
+
+product_id: 1202
+code: LPRVAL
+product_name: Red Book LCV
+bq_table: lcv_red_book
+description: Used LCV trade valuations at different mileage bands and condition grades.
+total_fields: 40
+fields:
+- name: CapCode
+  type: String
+- name: CapId
+  type: Int32
+- name: VersionChangeDate
+  type: DateTime
+- name: Year
+  type: String
+- name: Letter
+  type: String
+- name: CostNewWithDelivery
+  type: Int32
+- name: Mileage0
+  type: Int32
+- name: Retail0
+  type: Int32
+- name: Clean0
+  type: Int32
+- name: Average0
+  type: Int32
+- name: Below0
+  type: Int32
+- name: Mileage1
+  type: Int32
+- name: Retail1
+  type: Int32
+- name: Clean1
+  type: Int32
+- name: Average1
+  type: Int32
+- name: Below1
+  type: Int32
+- name: Mileage2
+  type: Int32
+- name: Retail2
+  type: Int32
+- name: Clean2
+  type: Int32
+- name: Average2
+  type: Int32
+- name: Below2
+  type: Int32
+- name: Mileage3
+  type: Int32
+- name: Retail3
+  type: Int32
+- name: Clean3
+  type: Int32
+- name: Average3
+  type: Int32
+- name: Below3
+  type: Int32
+- name: Mileage4
+  type: Int32
+- name: Retail4
+  type: Int32
+- name: Clean4
+  type: Int32
+- name: Average4
+  type: Int32
+- name: Below4
+  type: Int32
+- name: Mileage5
+  type: Int32
+- name: Retail5
+  type: Int32
+- name: Clean5
+  type: Int32
+- name: Average5
+  type: Int32
+- name: Below5
+  type: Int32
+- name: CC
+  type: String
+- name: InsuranceGroup1
+  type: String
+- name: InsuranceGroup2
+  type: String
+- name: Introduced
+  type: DateTime

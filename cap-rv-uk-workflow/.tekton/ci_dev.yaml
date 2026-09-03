@@ -1,0 +1,155 @@
+apiVersion: tekton.dev/v1
+kind: PipelineRun
+metadata:
+  name: ci-dev-cap-rv-uk-workflow
+  annotations:
+    pipelinesascode.tekton.dev/on-cel-expression: |
+        event == "pull_request" && target_branch == "develop"
+spec:
+  workspaces:
+    - name: source
+      volumeClaimTemplate:
+        spec:
+          accessModes:
+            - ReadWriteOnce
+          resources:
+            requests:
+              storage: 1Gi
+          storageClassName: ocs-storagecluster-ceph-rbd
+    - name: basic-auth
+      secret:
+        secretName: "{{ git_auth_secret }}"
+  params:
+    - name: GIT_CLONE_URL
+      value: "{{repo_url}}"
+    - name: GIT_ORGANIZATION
+      value: "{{repo_owner}}"
+    - name: GIT_REPOSITORY
+      value: "{{repo_name}}"
+    - name: GIT_HEAD_SHA
+      value: "{{revision}}"
+    - name: GIT_REF
+      value: "{{target_branch}}"
+    - name: GIT_PR_NUMBER
+      value: "{{pull_request_number}}"
+      default: "-1"
+      type: string
+    - name: TERRAFORM_DIR
+      value: "terraform"
+    - name: ASTRO_DIR
+      value: "astro"
+  pipelineSpec:
+    workspaces:
+      - name: source
+      - name: basic-auth
+    tasks:
+      - name: clone-source
+        workspaces:
+          - name: output
+            workspace: source
+          - name: basic-auth
+            workspace: basic-auth
+        retries: 3
+        params:
+          - name: url
+            value: $(params.GIT_CLONE_URL)
+          - name: revision
+            value: $(params.GIT_HEAD_SHA)
+          - name: submodules
+            value: true
+          - name: depth
+            value: "1"
+          - name: sslVerify
+            value: true
+          - name: deleteExisting
+            value: true
+          - name: verbose
+            value: true
+          - name: userHome
+            value: "/tekton/home"
+        taskRef:
+          resolver: hub
+          params:
+          - name: kind
+            value: task
+          - name: type
+            value: artifact
+          - name: name
+            value: git-clone-ford
+          - name: catalog
+            value: tekton-tasks
+          - name: version
+            value: ">= 0.7.0, <= 1.0.0" 
+
+      - name: fossa
+        workspaces:
+          - name: source
+            workspace: source
+          - name: basic-auth
+            workspace: basic-auth
+        params:
+          - name: FOSSA_YAML_DIRECTORY_PATH
+            value: "."
+          - name: GIT_SOURCE_BRANCH
+            value: $(params.GIT_REF)
+          - name: GIT_CLONE_URL
+            value: $(params.GIT_CLONE_URL)
+          - name: GIT_PR_NUMBER
+            value: $(params.GIT_PR_NUMBER)
+          - name: FAIL_ON_TEST_FAILURE
+            value: "true"
+        taskRef:
+          resolver: hub
+          params:
+          - name: kind
+            value: task
+          - name: type
+            value: artifact
+          - name: name
+            value: fossa
+          - name: catalog
+            value: tekton-tasks
+          - name: version
+            value: ">= 4.2.0, < 5.0.0"
+        runAfter:
+          - clone-source
+
+      - name: cap-rv-uk-generate-coverage-report
+        workspaces:
+          - name: source
+            workspace: source
+        params:
+          - name: params
+            value: '--version'
+          - name: imageName
+            value: 'fcr.ford.com/floorprice_dev/fpml_training_workflow_coverage:1.0'
+          - name: userHome
+            value: "/tekton/home"
+          - name: gitRepo
+            value: $(params.GIT_REPOSITORY)
+          - name: environment
+            value: "develop"
+        taskRef:
+          name: cap-rv-uk-generate-coverage-report
+        runAfter:
+          - clone-source
+
+      - name: sonarqube
+        workspaces:
+          - name: source
+            workspace: source
+        params:
+          - name: projectKey
+            value: "com.ford.Sonar:cap-rv-uk-workflow"
+          - name: GIT_REF
+            value: $(params.GIT_REF)
+          - name: sourcesDir
+            value: "."
+          - name: buildVersion
+            value: "1.1"
+        taskRef:
+          name: cap-rv-uk-sonarqube
+        runAfter:
+          - cap-rv-uk-generate-coverage-report
+
+  serviceAccountName: pipeline

@@ -1,0 +1,161 @@
+apiVersion: tekton.dev/v1
+kind: PipelineRun
+metadata:
+  name: cd-dev-cap-rv-uk-workflow
+  annotations:
+    pipelinesascode.tekton.dev/on-cel-expression: |
+        event == "push" && target_branch == "develop"
+spec:
+  workspaces:
+    - name: source
+      volumeClaimTemplate:
+        spec:
+          accessModes:
+            - ReadWriteOnce
+          resources:
+            requests:
+              storage: 1Gi
+          storageClassName: ocs-storagecluster-ceph-rbd
+    - name: basic-auth
+      secret:
+        secretName: "{{ git_auth_secret }}"
+  params:
+    - name: GIT_CLONE_URL
+      value: "{{repo_url}}"
+    - name: GIT_ORGANIZATION
+      value: "{{repo_owner}}"
+    - name: GIT_REPOSITORY
+      value: "{{repo_name}}"
+    - name: GIT_HEAD_SHA
+      value: "{{revision}}"
+    - name: GIT_REF
+      value: "{{source_branch}}"
+    - name: TERRAFORM_DIR
+      value: "terraform"
+    - name: ASTRO_DIR
+      value: "astro"
+    - name: DEPLOYMENT
+      value: "cap-rv-uk-dev-deploy"
+    - name: WORKSPACE
+      value: "cap-rv-uk-dev-ws"
+    - name: GCP_PROJECT_ID
+      value: "ml-cap-rv-uk-i-d-400"
+    - name: ENVIRONMENT
+      value: "dev"
+
+  # TaskRunSpecs added to override pod definition of buildah-ford task
+  # to include JFROG_URL environment variable 
+  taskRunSpecs:
+    - pipelineTaskName: astro-build  # The name of the task in your pipeline
+      podTemplate:
+        env:
+        - name: JFROG_URL
+          valueFrom:
+            secretKeyRef:
+              name: jfrog-url
+              key: url
+
+  pipelineSpec:
+    workspaces:
+      - name: source
+      - name: basic-auth
+    tasks:
+      - name: clone-source
+        workspaces:
+          - name: output
+            workspace: source
+          - name: basic-auth
+            workspace: basic-auth
+        retries: 3
+        params:
+          - name: url
+            value: $(params.GIT_CLONE_URL)
+          - name: revision
+            value: $(params.GIT_HEAD_SHA)
+          - name: submodules
+            value: true
+          - name: depth
+            value: "1"
+          - name: sslVerify
+            value: true
+          - name: deleteExisting
+            value: true
+          - name: verbose
+            value: true
+          - name: userHome
+            value: /tekton/home
+        taskRef:
+          resolver: hub
+          params:
+          - name: kind
+            value: task
+          - name: type
+            value: artifact
+          - name: name
+            value: git-clone-ford
+          - name: catalog
+            value: tekton-tasks
+          - name: version
+            value: ">= 0.7.0, <= 1.0.0"
+
+      - name: astro-validator
+        params:
+          - name: ASTRO_SECRETS
+            value: cap-rv-uk-dev-ws
+          - name: DEPLOYMENT
+            value: $(params.DEPLOYMENT)
+          - name: WORKSPACE
+            value: $(params.WORKSPACE)
+          - name: ENVIRONMENT
+            value: $(params.ENVIRONMENT)
+        taskRef:
+          resolver: fuzzyhub
+          params:
+          - name: kind
+            value: task
+          - name: type
+            value: gcs
+          - name: gcsBucket
+            value: astro-tasks
+          - name: name
+            value: astro-validator
+          - name: version
+            value: ">=0.1.1, <=1.0.0"      
+        runAfter:
+          - clone-source
+
+      - name: astro-build
+        params:
+          - name: IMAGE
+            value: $(tasks.astro-validator.results.IMAGE)
+          - name: BUILD_EXTRA_ARGS
+            value: >-
+              --build-arg http_proxy='http://internet.gcp.ford.com:83'
+              --build-arg https_proxy='http://internet.gcp.ford.com:83'
+              --build-arg no_proxy='localhost,127.0.0.1,.local,.svc,.internal,.googleapis.com,.ford.com,19.0.0.0/8,136.1.0.0/16,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16'
+              --build-arg GCP_PROJECT_ID='$(params.GCP_PROJECT_ID)'
+              --build-arg TARGET_ENVIRONMENT='$(params.ENVIRONMENT)'
+              --build-arg JFROG_URL_INDEX=$JFROG_URL
+          - name: FORMAT
+            value: docker
+          - name: CONTEXT
+            value: $(params.ASTRO_DIR)
+        taskRef:
+          resolver: hub
+          params:
+          - name: kind
+            value: task
+          - name: type
+            value: artifact
+          - name: name
+            value: buildah-ford
+          - name: catalog
+            value: tekton-tasks
+          - name: version
+            value: ">= 0.5.0, <= 1.0.0"
+        runAfter:
+          - astro-validator
+        workspaces:
+          - name: source
+            workspace: source
+  serviceAccountName: pipeline

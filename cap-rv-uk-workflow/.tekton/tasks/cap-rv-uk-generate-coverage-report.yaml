@@ -1,0 +1,106 @@
+apiVersion: tekton.dev/v1
+kind: Task
+metadata:
+  name: cap-rv-uk-generate-coverage-report
+spec:
+  description: This task execute the test cases and generates coverage report to view Code Coverage metrics in SonarQube
+  workspaces:
+    - name: source
+  params:
+    - default: '--version'
+      description: gradlew command line parameters
+      name: params
+      type: string
+    - default: 'fcr.ford.com/floorprice_qa/fpml_training_workflow_coverage:1.0'
+      description: The image we will use to run the step.
+      name: imageName
+      type: string
+    - default: /tekton/home
+      description: Absolute path to the user's home directory.
+      name: userHome
+      type: string
+    - default: ''
+      description: Cloned GIT Repository
+      name: gitRepo
+      type: string
+    - default: preprod
+      description: working environment.
+      name: environment
+      type: string
+    - default: ''
+      description: S3 folderName for pytest
+      name: pytest_folder_name
+      type: string
+  steps:
+    - computeResources:
+        limits:
+          cpu: '2'
+          memory: 4Gi
+        requests:
+          cpu: 750m
+          memory: 750Mi
+      env:
+        - name: HOME
+          value: $(params.userHome)
+      image: $(params.imageName)
+      name: code-coverage
+      script: |
+        #!/usr/bin/env bash
+        echo "*** Starting generate-coverage-report task ***"
+        export http_proxy=http://internet.ford.com:83
+        export https_proxy=http://internet.ford.com:83
+        export no_proxy=localhost,127.0.0.1,.local,.internal,.ford.com,172.30.0.1
+        set -o errexit
+        set -o errtrace
+        set -o nounset
+        set -o pipefail
+        #set -o xtrace
+        #set -eu -o pipefail
+        echo "Workspace path - $(workspaces.source.path)"
+        cd $(workspaces.source.path)
+        echo "Showing files in the current directory"
+        ls -la
+        cd astro
+        echo "Showing files in the astro directory"
+        ls -la
+        echo "Listing packages"
+        pip freeze
+
+        echo "Initializing airflow db. . ."
+        airflow db migrate
+        echo '
+        {
+        "entra_id_client_id": "test-client-id",
+        "entra_id_client_credential": "test-client-credential",
+        "entra_id_authority": "https://login.microsoftonline.com/test-tenant",
+        "entra_id_scope": "test-scope/.default",
+        "cap_subscriber_id": "test-subscriber",
+        "cap_password": "mocked_password",
+        "datapower_url": "https://mgwtest.ford.com/8050/datadownload/datadownload_webservice.asmx",
+        "bucket": "test-bucket",
+        "project_id": "test-project-id",
+        "staging_dataset": "uk_cap_valuations_staging",
+        "main_dataset": "uk_cap_valuations",
+        "smtp_host": "test-smtp-host",
+        "smtp_port": "25",
+        "email_from": "test-from@ford.com",
+        "smtp_email_password": "mocked_password",
+        "email_to": "test-to@ford.com"
+        }' > secret.json
+        json_secret=$(cat ./secret.json)
+        airflow variables set astro-cap-rv-uk-workflow "$json_secret"
+        if [ -z $(params.pytest_folder_name) ]
+        then
+          echo "Running coverage without folderName parameter"
+          coverage run -m pytest 
+        else 
+          echo "Running coverage using folderName $(params.pytest_folder_name)"
+          coverage run -m pytest --pytest_folder_name tests/test_utils.py
+        fi
+        echo "Done running tests"
+        coverage xml
+        echo "***Generated coverage file, ending generate-coverage-report task***"
+      workingDir: /workspace
+  workspaces:
+    - description: The folder where the source is located
+      name: source
