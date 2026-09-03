@@ -1,0 +1,46 @@
+# Schema Baseline: LDEVAL
+# Product: LCV Codes and Descriptions (Product ID 1200)
+# BQ Target: cap_valuations.lcv_codes_description
+# Description: LCV vehicle hierarchy - manufacturers, models, and derivatives.
+#
+# This file is the static schema contract for data integrity validation.
+# The Airflow DAG compares the .schema.csv from each downloaded ZIP
+# against this baseline. If a mismatch is found the task fails and
+# no data is uploaded to GCS or loaded to BigQuery.
+#
+# Do NOT modify this file unless CAP HPI has intentionally changed
+# the schema and the team has reviewed and accepted the change.
+# Generated from: LDEVAL.Jun.schema.csv (June 2026 edition)
+# Total fields: 12
+
+product_id: 1200
+code: LDEVAL
+product_name: LCV Codes and Descriptions
+bq_table: lcv_codes_description
+description: LCV vehicle hierarchy - manufacturers, models, and derivatives.
+total_fields: 12
+fields:
+- name: CapCode
+  type: String
+- name: CapId
+  type: Int32
+- name: Manufacturer
+  type: String
+- name: ShortModel
+  type: String
+- name: Model
+  type: String
+- name: ModelIntroduced
+  type: Int32
+- name: ModelDiscontinued
+  type: Int32
+- name: ShortDerivative
+  type: String
+- name: Derivative
+  type: String
+- name: DerivativeIntroducedYear
+  type: Int32
+- name: DerivativeDiscontinuedYear
+  type: Int32
+- name: AvailableNewVehicle
+  type: Boolean

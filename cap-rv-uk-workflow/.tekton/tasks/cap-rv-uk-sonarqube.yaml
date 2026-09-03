@@ -1,0 +1,91 @@
+apiVersion: tekton.dev/v1beta1
+kind: Task
+metadata:
+  name: cap-rv-uk-sonarqube
+spec:
+  workspaces:
+    - name: source
+  params:
+    - name: image
+      description: image to be used for this task
+      default: "fcr.ford.com/floorprice_qa/sonar-scanner-cli:3.0"
+    - name: httpProxy
+      description: HTTP proxy server for both SSL and non-SSL requests
+      type: string
+      default: http://internet.ford.com:83
+    - name: noProxy
+      description: when proxy shouldn't be used
+      type: string
+      default: "localhost,127.0.0.1,.local,.svc,.internal,.googleapis.com,.ford.com,19.0.0.0/8,136.1.0.0/16,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16"
+    - default: .
+      description: Sources dir
+      name: sourcesDir
+      type: string
+    - default: '1.0'
+      description: Build Version
+      name: buildVersion
+      type: string
+    - default: ''
+      description: SonarQube Project Key
+      name: projectKey
+      type: string
+    - default: ''
+      description: Git branch name
+      name: GIT_REF
+      type: string
+    - default: 'https://www.sonarqube.ford.com'
+      description: SonarQube Server URL
+      name: serverUrl
+      type: string
+    - default: 'Y'
+      description: Enable or disable sonarqube task
+      name: sonarqubeEnabled
+      type: string
+  steps:
+    - name: template-step
+      image: $(params.image)
+      env:
+        - name: SONAR_AUTH_TOKEN
+          valueFrom:
+            secretKeyRef:
+              name: sq-cred
+              key: login-key
+        # ==== START STANDARD PROXY VARIABLES ==== #
+        - name: HTTP_PROXY
+          value: $(params.httpProxy)
+        - name: HTTPS_PROXY
+          value: $(params.httpProxy)
+        - name: NO_PROXY
+          value: $(params.noProxy)
+        - name: http_proxy
+          value: $(params.httpProxy)
+        - name: https_proxy
+          value: $(params.httpProxy)
+        - name: no_proxy
+          value: $(params.noProxy)
+        # ==== END STANDARD PROXY VARIABLES ==== #
+      workingDir: $(workspaces.source.path)
+      script: |-
+        #!/usr/bin/env sh
+        
+        echo "Welcome to sonar scanner"
+        
+        set -e
+
+        echo "Source path- $(workspaces.source.path)"
+        projectKey=$(params.projectKey)
+        echo "projectKey- $(params.projectKey)"
+        echo "Source dirs - $(params.sourcesDir)"
+        echo "buildVersion: $(params.buildVersion)"
+         echo "buildVersion: $(params.serverUrl)"
+        sonar-scanner -Dsonar.projectKey="$(params.projectKey)" -Dsonar.host.url=$(params.serverUrl) -Dsonar.login="$SONAR_AUTH_TOKEN" -Dsonar.sources="$(params.sourcesDir)/astro/plugins, $(params.sourcesDir)/astro/dags, $(params.sourcesDir)/astro/include, $(params.sourcesDir)/astro/Dockerfile" -Dsonar.exclusions="**/cap_historic_backfill.py,**/cap_historic_backfill_operator.py" -Dsonar.projectVersion="$(params.buildVersion)" -Dsonar.branch.name="$(params.GIT_REF)" -Dsonar.sourceEncoding=UTF-8 -Dsonar.python.coverage.reportPaths="$(workspaces.source.path)/astro/coverage.xml";
+        echo "*** Ending sonarqube-task ***"
+      resources:
+        limits:
+          cpu: "1"
+          memory: 2Gi
+        requests:
+          cpu: "1"
+
+          memory: 2Gi
+
