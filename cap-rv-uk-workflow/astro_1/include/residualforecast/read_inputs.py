@@ -202,6 +202,7 @@ def read_inputs(
         paths = {
             "input_bucket": input_bucket,
             "output_bucket": output_bucket or input_bucket,
+            "cap_bucket": resolve_env_config().get("cap_bucket"),
             "gcp_project": gcp_project,
             "static_prefix": static_prefix.rstrip("/"),
             "input_prefix": input_prefix.rstrip("/"),
@@ -212,6 +213,7 @@ def read_inputs(
         }
     else:
         paths = build_paths(forecast_month, segment)
+        paths["cap_bucket"] = paths.get("cap_bucket") or resolve_env_config().get("cap_bucket")
 
     specs = cfg.files_for_run(segment, vehicle_type)
     raw = _fetch_raw_from_gcs(paths, specs)

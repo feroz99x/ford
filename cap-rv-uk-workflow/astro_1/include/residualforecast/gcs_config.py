@@ -12,6 +12,9 @@ from include.residualforecast import input_config as cfg
 # Dev defaults — overridden in prod via residual_forecast_config Variable.
 _DEFAULT_INPUT_BUCKET = "prj-ml-cap-rv-uk-d-tg-rv-fr-inv-input"
 _DEFAULT_OUTPUT_BUCKET = "prj-ml-cap-rv-uk-d-tg-rv-fr-inv-output"
+_DEFAULT_CAP_BUCKET = "prj-ml-cap-rv-uk-d-dev-ml-cap-rv-uk"
+_DEFAULT_ALFA_EXTRACT_BUCKET = "1360-alfa-sales"
+_DEFAULT_TCM_BUCKET = "1213-tcm-info-pv-cv"
 _DEFAULT_GCP_PROJECT = "ml-cap-rv-uk-i-d-400"
 
 VARIABLE_NAME = "residual_forecast_config"
@@ -21,6 +24,9 @@ def _dev_defaults():
     return {
         "input_bucket": _DEFAULT_INPUT_BUCKET,
         "output_bucket": _DEFAULT_OUTPUT_BUCKET,
+        "cap_bucket": _DEFAULT_CAP_BUCKET,
+        "alfa_extract_bucket": _DEFAULT_ALFA_EXTRACT_BUCKET,
+        "tcm_bucket": _DEFAULT_TCM_BUCKET,
         "gcp_project": _DEFAULT_GCP_PROJECT,
     }
 
@@ -56,6 +62,9 @@ def build_paths(forecast_month, segment, env=None):
     return {
         "input_bucket": env["input_bucket"],
         "output_bucket": env["output_bucket"],
+        "cap_bucket": env["cap_bucket"],
+        "alfa_extract_bucket": env["alfa_extract_bucket"],
+        "tcm_bucket": env["tcm_bucket"],
         "gcp_project": env["gcp_project"],
         "static_prefix": cfg.static_prefix(),
         "input_prefix": cfg.inputs_prefix(month, seg),

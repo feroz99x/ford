@@ -11,12 +11,24 @@ def lps_header_names(header_df):
 
 
 def standardize_extract(raw_df, header_names):
-    """Apply LPS Header positionally (Alteryx Dynamic Rename)."""
+    """Apply LPS Header positionally (Alteryx Dynamic Rename).
+
+    Alfa Extract has 31 columns: the first 26 use LPS Header names; columns 27–31
+    (``0080_series``, product codes, etc.) are appended with their source names.
+    LPS Extract has only 26 columns and is unchanged.
+    """
     count = min(len(header_names), raw_df.shape[1])
     out = raw_df.iloc[:, :count].copy()
     out.columns = header_names[:count]
     if "CAP ID" in out.columns:
         out = out.rename(columns={"CAP ID": "CAPID"})
+
+    if raw_df.shape[1] > count:
+        for idx in range(count, raw_df.shape[1]):
+            col_name = str(raw_df.columns[idx]).strip()
+            if col_name:
+                out[col_name] = raw_df.iloc[:, idx]
+
     return out
 
 

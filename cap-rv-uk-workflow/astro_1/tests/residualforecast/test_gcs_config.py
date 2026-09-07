@@ -26,10 +26,20 @@ def test_combined_outputs_prefix():
     )
 
 
+def test_output_filenames():
+    assert cfg.segment_report_filename(cfg.PV) == "Analysed Accounts.xlsx"
+    assert cfg.segment_report_filename(cfg.CV) == "CV Analysed Accounts.xlsx"
+    assert cfg.combined_report_filename(cfg.PV) == "PV Analysed Accounts ALL.xlsx"
+    assert cfg.combined_report_filename(cfg.CV) == "CV Analysed Accounts ALL.xlsx"
+
+
 def test_build_paths_uses_dev_defaults():
     paths = build_paths("2026-07", "alfa", env=resolve_env_config())
     assert paths["input_bucket"] == "prj-ml-cap-rv-uk-d-tg-rv-fr-inv-input"
     assert paths["output_bucket"] == "prj-ml-cap-rv-uk-d-tg-rv-fr-inv-output"
+    assert paths["cap_bucket"] == "prj-ml-cap-rv-uk-d-dev-ml-cap-rv-uk"
+    assert paths["alfa_extract_bucket"] == "1360-alfa-sales"
+    assert paths["tcm_bucket"] == "1213-tcm-info-pv-cv"
     assert paths["gcp_project"] == "ml-cap-rv-uk-i-d-400"
     assert paths["static_prefix"] == "residual-forecast/config"
     assert paths["input_prefix"] == "residual-forecast/inputs/2026-07/alfa"

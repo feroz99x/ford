@@ -13,3 +13,11 @@ class MissingInputFileError(ResidualForecastError):
 
 class InputReadError(ResidualForecastError):
     error_code = "RF-1001"
+
+
+class OutputWriteError(ResidualForecastError):
+    error_code = "RF-1002"
+
+
+class StageInputError(ResidualForecastError):
+    error_code = "RF-1003"

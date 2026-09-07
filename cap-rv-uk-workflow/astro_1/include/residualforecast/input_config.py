@@ -44,6 +44,20 @@ def combined_outputs_prefix(forecast_month):
     return f"{OUTPUTS_DIR}/{forecast_month.strip().rstrip('/')}/combined"
 
 
+def segment_report_filename(vehicle_type):
+    """Per-segment Excel deliverable (sheet ``Accounts``)."""
+    if vehicle_type == PV:
+        return "Analysed Accounts.xlsx"
+    return "CV Analysed Accounts.xlsx"
+
+
+def combined_report_filename(vehicle_type):
+    """LPS + ALFA combined deliverable for one vehicle type."""
+    if vehicle_type == PV:
+        return "PV Analysed Accounts ALL.xlsx"
+    return "CV Analysed Accounts ALL.xlsx"
+
+
 # Shared across all segments — lives under residual-forecast/config/
 STATIC_FILES = {
     "forecast_parameters": {

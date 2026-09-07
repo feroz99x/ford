@@ -1,278 +1,228 @@
-# Residual Forecast — Input Files (Fileset 1)
+# Residual Forecast — Input & Output Files
 
-**Scope:** The three files that describe **portfolio contract data** before TCM, CAP, or forecast logic.
+**Purpose:** Single reference for **where files come from**, **where they land in GCS**, and **what each file is for**.
 
-**Sample month:** June 2026 (`ford/sample_files/`).
+**Related docs:**
+- `residual-forecast-overview.md` — step-by-step pipeline logic
+- `residual-forecast-business-guide.md` — business context (unchanged)
 
-| # | File | Role |
-|---|------|------|
-| 1 | `LPS Header.xlsx` | Clean column names (26 labels) |
-| 2 | `LPS Extract.xlsx` | LPS segment contracts (26 columns) |
-| 3 | `Alfa Extract*.xlsx` | ALFA segment contracts (31 columns; first 26 same layout) |
+**Forecast month example:** `2026-09` → folder `inputs/2026-09/`
 
 ---
 
-## Fileset 1 — How the three fit together
+## 1. GCS buckets (dev defaults)
+
+| Bucket role | Dev bucket name | Used for |
+|-------------|-----------------|----------|
+| **Input** | `prj-ml-cap-rv-uk-d-tg-rv-fr-inv-input` | Excel inputs + static config |
+| **Output** | `prj-ml-cap-rv-uk-d-tg-rv-fr-inv-output` | Analysed Accounts reports |
+| **CAP ingestion** | `prj-ml-cap-rv-uk-d-dev-ml-cap-rv-uk` | Monthly CAP valuation CSVs |
+| **ALFA extract (upstream)** | `1360-alfa-sales` | Raw ALFA sales CSV |
+| **TCM (upstream)** | `1213-tcm-info-pv-cv` | Raw TCM Excel files |
+
+Override via Airflow Variable `residual_forecast_config` (JSON).
+
+**Manual pickup (not GCS):** `\\DUN91a0016\proj\FTP\LPSREPORTS` — business sometimes collects LPS files here before upload.
+
+---
+
+## 2. Input bucket layout
+
+All paths below are under:
+
+`gs://<input-bucket>/residual-forecast/`
 
 ```text
-                    ┌─────────────────────────┐
-                    │   LPS Header.xlsx       │
-                    │   26 name labels        │
-                    │   (static, shared)      │
-                    └───────────┬─────────────┘
-                                │
-              positional rename (column 1 → name 1, etc.)
-                                │
-         ┌──────────────────────┴──────────────────────┐
-         │                                             │
-         ▼                                             ▼
-┌─────────────────────┐                   ┌─────────────────────────────┐
-│  LPS Extract.xlsx   │                   │  Alfa Extract*.xlsx           │
-│  26 columns         │                   │  31 columns                 │
-│  LPS portfolio      │                   │  ALFA portfolio             │
-│  nothing dropped    │                   │  last 5 columns ignored     │
-└─────────────────────┘                   └─────────────────────────────┘
+residual-forecast/
+├── config/                          ← static (upload once)
+│   ├── Forecast Parameters.xlsx
+│   └── LPS Header.xlsx
+│
+└── inputs/{YYYY-MM}/
+    ├── alfa/                          ← ALFA monthly files
+    │   ├── Alfa Extract {Month} {YY}.xlsx
+    │   ├── TCM Information … - Car_ALFA {Month} {YY}.xlsx
+    │   └── TCM Information … - CV_ALFA {Month} {YY}.xlsx
+    │
+    └── lps/                           ← LPS monthly files
+        ├── LPS Extract {Month} {YY}.xlsx
+        ├── TCM Information … - Car {Month} {YY}.xlsx
+        └── TCM Information … - CV {Month} {YY}.xlsx
 ```
-
-**Both extracts** use **LPS Header** the same way. The only difference is Alfa has **5 extra columns at the end**.
 
 ---
 
-## 1. LPS Header.xlsx
+## 3. Complete input file list
 
-### What it is
+### 3.1 Static config (both segments, both vehicle types)
 
-A small **reference file** — not contract data. One column (`Name`) with **26 row labels** in a fixed order.
+| File | Source today | Copied to (input bucket) | Changes monthly? | Purpose |
+|------|--------------|--------------------------|------------------|---------|
+| `Forecast Parameters.xlsx` | Manual upload / existing GCS config | `residual-forecast/config/Forecast Parameters.xlsx` | No | Auction rates (`Sheet1`) + model name lookups (`Lookups`) |
+| `LPS Header.xlsx` | Manual upload / existing GCS config | `residual-forecast/config/LPS Header.xlsx` | No | 26 clean column names applied to both extracts |
 
-### File facts (June sample)
+**Sheets used:**
+- `Forecast Parameters.xlsx` → `Sheet1` (rates), `Lookups` (model mapping)
+- `LPS Header.xlsx` → `Sheet1` (one column, 26 row labels)
 
-| Property | Value |
-|----------|-------|
-| Path | `sample_files/LPS Header.xlsx` |
-| Sheet | `Sheet1` |
-| Size | 26 rows × 1 column |
-| Changes monthly? | **No** (static) |
-| Used by | **LPS Extract** and **Alfa Extract** |
+---
 
-### All 26 column names (in order)
+### 3.2 ALFA segment — monthly
 
-| # | Name | Simple meaning |
-|---|------|----------------|
-| 1 | PROPOSAL | Contract / account ID (join key to TCM) |
-| 2 | MANUFACTURER | Make (e.g. Ford) |
-| 3 | MODEL | Model name |
-| 4 | DERIVATIVE | Full trim / spec text |
-| 5 | ENGINESIZE | Engine size |
-| 6 | DOORS | Door count |
-| 7 | TRANSMISSION | Gearbox |
-| 8 | ENGINETYPE | Engine description |
-| 9 | BODYSTYLE | Body type |
-| 10 | REGNO | Registration plate |
+| File | Upstream source | Staging (Step 0) | Final path in input bucket |
+|------|-----------------|------------------|----------------------------|
+| ALFA extract | `gs://1360-alfa-sales/Alfa_Sales*.csv` | CSV → Excel conversion | `inputs/{month}/alfa/Alfa Extract {Month} {YY}.xlsx` |
+| TCM — PV (Car_ALFA) | `gs://1213-tcm-info-pv-cv/*Car_ALFA*` | Copy + rename | `inputs/{month}/alfa/TCM Information for Residual Risk Forecasting - Car_ALFA {Month} {YY}.xlsx` |
+| TCM — CV (CV_ALFA) | `gs://1213-tcm-info-pv-cv/*CV_ALFA*` | Copy + rename | `inputs/{month}/alfa/TCM Information for Residual Risk Forecasting - CV_ALFA {Month} {YY}.xlsx` |
+
+**ALFA extract columns:** 31 total
+- Columns 1–26 → renamed using LPS Header (same as LPS Extract)
+- Columns 27–31 → kept as-is (product metadata for CV output):
+
+| Col | Name |
+|-----|------|
+| 27 | `0080_series` |
+| 28 | `0020_modelcode` |
+| 29 | `0001_productcode` |
+| 30 | `0001_product` |
+| 31 | `0080_entitywers` |
+
+**One ALFA extract file** contains both PV and CV vehicles. PV vs CV split happens when joining to the correct TCM file.
+
+---
+
+### 3.3 LPS segment — monthly
+
+| File | Upstream source | Staging (Step 0) | Final path in input bucket |
+|------|-----------------|------------------|----------------------------|
+| LPS extract | Manual / network share (`\\DUN91a0016\proj\FTP\LPSREPORTS`) or pre-uploaded | **Verified only** (not auto-copied) | `inputs/{month}/lps/LPS Extract {Month} {YY}.xlsx` |
+| TCM — PV (Car) | `gs://1213-tcm-info-pv-cv/*Car*` (not ALFA) | Copy + rename | `inputs/{month}/lps/TCM Information for Residual Risk Forecasting - Car {Month} {YY}.xlsx` |
+| TCM — CV | `gs://1213-tcm-info-pv-cv/*CV*` (not ALFA) | Copy + rename | `inputs/{month}/lps/TCM Information for Residual Risk Forecasting - CV {Month} {YY}.xlsx` |
+
+**LPS extract columns:** 26 — all renamed via LPS Header. No extra tail columns.
+
+---
+
+### 3.4 CAP valuation files (not in input bucket)
+
+CAP books are read from the **CAP ingestion bucket**, not copied into the input bucket.
+
+| Vehicle | Book type | Product ID | File code | Example path |
+|---------|-----------|------------|-----------|--------------|
+| **PV** | Black Book | 1324 | CPRVAL | `gs://<cap-bucket>/{cap_date}/1324/*_CPRVAL*.csv` |
+| **PV** | New Gold | 1204 | CPRRVN | `gs://<cap-bucket>/{cap_date}/1204/*_CPRRVN*.csv` |
+| **PV** | Used Gold | 1242 | CPRRVU | `gs://<cap-bucket>/{cap_date}/1242/*_CPRRVU*.csv` |
+| **CV** | Black Book | 1202 | LPRVAL | `gs://<cap-bucket>/{cap_date}/1202/*_LPRVAL*.csv` |
+| **CV** | New Gold | 1206 | LPRRVN | `gs://<cap-bucket>/{cap_date}/1206/*_LPRRVN*.csv` |
+| **CV** | Used Gold | 1359 | LPRRVU | `gs://<cap-bucket>/{cap_date}/1359/*_LPRRVU*.csv` |
+
+Each product folder also has a matching `*.schema.csv` (column names).  
+`cap_date` defaults to the 1st of the forecast month (e.g. `2026-09-01`).
+
+**Local dev:** pass DAG param `cap_dir` pointing at a `capfiles/` folder instead of GCS.
+
+---
+
+## 4. Which files are used per run?
+
+Each Airflow branch reads **static config** + **one segment folder** + **vehicle-specific TCM**:
+
+| Run | Segment folder | Extract | TCM file (PV) | TCM file (CV) |
+|-----|----------------|---------|---------------|---------------|
+| ALFA PV | `inputs/{month}/alfa/` | `Alfa Extract*.xlsx` | `*Car_ALFA*.xlsx` | — |
+| ALFA CV | `inputs/{month}/alfa/` | `Alfa Extract*.xlsx` | — | `*CV_ALFA*.xlsx` |
+| LPS PV | `inputs/{month}/lps/` | `LPS Extract*.xlsx` | `*Car*.xlsx` (not ALFA) | — |
+| LPS CV | `inputs/{month}/lps/` | `LPS Extract*.xlsx` | — | `*CV*.xlsx` (not ALFA) |
+
+Plus for every run: `config/Forecast Parameters.xlsx`, `config/LPS Header.xlsx`, and CAP books for that month.
+
+---
+
+## 5. LPS Header — the 26 extract column names
+
+Applied **by position** to columns 1–26 of both extracts (not by searching header text):
+
+| # | Name | Meaning |
+|---|------|---------|
+| 1 | PROPOSAL | Account ID — join key to TCM |
+| 2 | MANUFACTURER | Make |
+| 3 | MODEL | Model |
+| 4 | DERIVATIVE | Trim / spec |
+| 5–9 | ENGINESIZE … BODYSTYLE | Vehicle details |
+| 10 | REGNO | Registration number |
 | 11 | REGDATE | Registration date |
 | 12 | MATURITYDATE | Contract end date |
-| 13 | PUCHASEDATE | Purchase date (typo kept from source) |
-| 14 | OFPBALLOON | Balloon / guaranteed final value (OFP) |
-| 15 | NEWUSED | New or used (`N` / `U`) |
+| 13 | PUCHASEDATE | Purchase date |
+| 14 | OFPBALLOON | Balloon / GFV |
+| 15 | NEWUSED | N / U / T |
 | 16 | ANNUALMILES | Annual mileage allowance |
 | 17 | CTERM | Contract term (months) |
-| 18 | INITIALMILES | Miles at start |
+| 18 | INITIALMILES | Starting mileage |
 | 19 | MODELYEAR | Model year |
-| 20 | CAPID | CAP valuation code (join key to CAP data) |
-| 21 | DLRCODE | Dealer code |
-| 22 | DLRNAME | Dealer name |
-| 23 | RECEIVEDT | Record received date |
-| 24 | CREATEDT | Record created date |
-| 25 | PROGNUM | Finance programme code |
-| 26 | CRPROGNAME | Programme description |
+| 20 | CAPID | CAP valuation code |
+| 21–26 | DLRCODE … CRPROGNAME | Dealer / programme |
 
-### Why it exists
-
-Raw extracts use **messy headers** (extra spaces, inconsistent spelling):
-
-| Position | Raw header in extract | After LPS Header |
-|----------|------------------------|------------------|
-| 1 | `'   PROPOSAL  '` | `PROPOSAL` |
-| 20 | `'CAP ID'` | `CAPID` |
-
-LPS Header gives **one stable name list** for the pipeline.
-
-### Naming note
-
-Despite the name **“LPS Header”**, it is **not** LPS-only. It is shared by **both** LPS and ALFA extracts.
+Column 20 raw header is often `CAP ID` → renamed to `CAPID`.
 
 ---
 
-## 2. LPS Extract.xlsx
+## 6. Output files (output bucket)
 
-### What it is
+All paths under: `gs://<output-bucket>/residual-forecast/outputs/{YYYY-MM}/`
 
-Monthly export of **LPS segment** finance contracts — one row per contract.
+### 6.1 Segment reports (Step 5)
 
-### File facts (June sample)
+| Segment | Vehicle | Filename | GCS path |
+|---------|---------|----------|----------|
+| ALFA | PV | `Analysed Accounts.xlsx` | `outputs/{month}/alfa/Analysed Accounts.xlsx` |
+| ALFA | CV | `CV Analysed Accounts.xlsx` | `outputs/{month}/alfa/CV Analysed Accounts.xlsx` |
+| LPS | PV | `Analysed Accounts.xlsx` | `outputs/{month}/lps/Analysed Accounts.xlsx` |
+| LPS | CV | `CV Analysed Accounts.xlsx` | `outputs/{month}/lps/CV Analysed Accounts.xlsx` |
 
-| Property | Value |
-|----------|-------|
-| Path | `sample_files/LPS Extract.xlsx` |
-| Columns | **26** (matches LPS Header exactly) |
-| Segment | **LPS** (not ALFA) |
-| Changes monthly? | **Yes** |
+Sheet name: **`Accounts`** — one row per contract, 51 columns for CV (46 for PV LPS).
 
-### Column layout
+### 6.2 Combined reports (Step 6)
 
-```text
-LPS Extract (26 columns)
-┌────┬────┬────┬─────┬─────┐
-│ 1  │ 2  │ 3  │ ... │ 26  │
-└────┴────┴────┴─────┴─────┘
-  ↓    ↓    ↓          ↓
-LPS Header names 1–26
+| Vehicle | Filename | GCS path | Contents |
+|---------|----------|----------|----------|
+| PV | `PV Analysed Accounts ALL.xlsx` | `outputs/{month}/combined/PV Analysed Accounts ALL.xlsx` | LPS PV rows + ALFA PV rows |
+| CV | `CV Analysed Accounts ALL.xlsx` | `outputs/{month}/combined/CV Analysed Accounts ALL.xlsx` | LPS CV rows + ALFA CV rows |
 
-Result: 26 clean columns. Nothing dropped.
-```
+### 6.3 Key output columns
 
-### Example row (illustrative)
-
-| PROPOSAL | MANUFACTURER | MODEL | MATURITYDATE | OFPBALLOON | CAPID |
-|---------:|-------------|-------|--------------|------------|------:|
-| 3346310 | FORD | Transit Custom | (contract date) | (balloon £) | (CAP code) |
-
-- **PROPOSAL** — account number
-- **OFPBALLOON** — agreed balloon at contract end (not money Ford pays the customer on return)
-- **CAPID** — link to CAP market valuations (used in a later step)
-
-### What happens in code
-
-1. Read LPS Header → 26 names
-2. Read LPS Extract
-3. Rename column 1 → `PROPOSAL`, column 2 → `MANUFACTURER`, … column 26 → `CRPROGNAME`
-4. All 26 columns kept
+`PROPOSAL`, `CAPID`, `MonthstoMaturity`, `Plate`, `ForecastValue`, `Forecast96`, `P/L`, `AfterCharges`, `Status`, `Status2`, `MatMnth`, `OFPBALLOON`
 
 ---
 
-## 3. Alfa Extract*.xlsx
+## 7. Staging task summary (`stage_inputs`)
 
-### What it is
+| Action | Source | Destination |
+|--------|--------|-------------|
+| Convert + copy | `gs://1360-alfa-sales/Alfa_Sales*.csv` | `inputs/{month}/alfa/Alfa Extract*.xlsx` |
+| Copy | `gs://1213-tcm-info-pv-cv/` (4 TCM files) | `inputs/{month}/alfa/` and `inputs/{month}/lps/` |
+| Verify only | LPS Extract already in input bucket | `inputs/{month}/lps/LPS Extract*.xlsx` |
 
-Monthly export of **ALFA segment** finance contracts — one row per contract.
-
-**One file holds both passenger (PV) and commercial (CV) vehicles.** PV/CV split happens later via the TCM join, not by splitting this file.
-
-### File facts (June sample)
-
-| Property | Value |
-|----------|-------|
-| Path | `sample_files/Alfa Extract FORMATTED June 26.xlsx` |
-| Glob in pipeline | `Alfa Extract*.xlsx` |
-| Rows (June) | **45,397** |
-| Columns | **31** (26 standard + **5 extra**) |
-| Segment | **ALFA** |
-| Changes monthly? | **Yes** |
-
-### Column layout
-
-```text
-Alfa Extract (31 columns)
-┌────┬────┬────┬─────┬─────┬────┬────┬────┬────┬────┐
-│ 1  │ 2  │ 3  │ ... │ 26  │ 27 │ 28 │ 29 │ 30 │ 31 │
-└────┴────┴────┴─────┴─────┴────┴────┴────┴────┴────┘
-  ↓    ↓    ↓          ↓      ✗    ✗    ✗    ✗    ✗
-LPS Header (26 names only)     dropped — not used in forecast
-
-Extra columns 27–31 (June sample):
-  0080_series
-  0020_modelcode
-  0001_productcode
-  0001_product
-  0080_entitywers
-```
-
-**Important:** There is **no gap in the middle**. Positions **1–26** match LPS Extract. Alfa only adds **5 columns on the right**.
-
-### Example row — account 27700 (Transit Custom)
-
-| Field | Value |
-|-------|-------|
-| PROPOSAL | 27700 |
-| MANUFACTURER | Ford |
-| MODEL | Transit Custom |
-| MATURITYDATE | 2029-01-27 |
-| OFPBALLOON | £14,260 |
-| ANNUALMILES | 36,000 |
-| CTERM | 37 months |
-| CAPID | 57918 |
-| NEWUSED | N |
-
-### What happens in code
-
-1. Read LPS Header → 26 names
-2. Read Alfa Extract (31 columns)
-3. Take **first 26 columns only**
-4. Rename by position (same as LPS)
-5. Ignore columns 27–31
+Set DAG param `skip_staging=true` if files are already in the input bucket.
 
 ---
 
-## Why LPS Header for BOTH extracts?
+## 8. Local sample files
 
-### Short answer
+For development / tests: `ford/sample_files/`
 
-**Both** LPS and Alfa exports use the **same messy header style** for the **first 26 columns**. LPS Header cleans those names for **both** files. Alfa just has **5 extra columns** that we drop.
-
-### Side-by-side
-
-| | LPS Extract | Alfa Extract |
-|---|-------------|--------------|
-| Total columns in file | 26 | 31 |
-| Uses LPS Header? | **Yes** | **Yes** |
-| Columns renamed | 26 | 26 |
-| Columns dropped | 0 | 5 (end only) |
-| `PROPOSAL` position | column 1 | column 1 |
-| `CAPID` position | column 20 | column 20 |
-| First 3 raw headers | Same padded text | Same padded text |
-
-### How we map (not by name — by position)
-
-We do **not** search the file for “CAP ID”. We use **slot numbers**:
-
-```text
-File column 1  →  LPS Header row 1  →  PROPOSAL
-File column 2  →  LPS Header row 2  →  MANUFACTURER
-...
-File column 26 →  LPS Header row 26 →  CRPROGNAME
-```
-
-Like **26 envelopes in a row**: slot 1 is always PROPOSAL, slot 20 is always CAPID.
-
-### Why not skip LPS Header for LPS Extract?
-
-LPS Extract already has **26** columns, but headers are still ugly:
-
-```text
-'   PROPOSAL  '     →  PROPOSAL
-'CAP ID'            →  CAPID
-```
-
-So **both** segments need the same cleanup step.
-
-### Python reference
-
-Logic lives in `astro_1/include/residualforecast/schemas.py`:
-
-- `lps_header_names()` — read the 26 labels
-- `standardize_extract()` — first `min(26, file_cols)` columns, rename by position
+| Sample file | Mirrors production path |
+|-------------|----------------------|
+| `Forecast Parameters.xlsx` | `config/Forecast Parameters.xlsx` |
+| `LPS Header.xlsx` | `config/LPS Header.xlsx` |
+| `Alfa Extract FORMATTED June 26.xlsx` | `inputs/2026-06/alfa/Alfa Extract*.xlsx` |
+| `LPS Extract.xlsx` | `inputs/2026-06/lps/LPS Extract*.xlsx` |
+| `TCM Information … - Car_ALFA June 26.xlsx` | `inputs/2026-06/alfa/` |
+| `TCM Information … - CV_ALFA June 26.xlsx` | `inputs/2026-06/alfa/` |
+| `TCM Information … - Car June 26.xlsx` | `inputs/2026-06/lps/` |
+| `TCM Information … - CV June 26.xlsx` | `inputs/2026-06/lps/` |
+| `capfiles/*.csv` | CAP ingestion bucket (local dev) |
+| `CV Analysed Accounts ALFA.xlsx` | Reference output for validation |
 
 ---
 
-## Fileset 1 — Quick reference
-
-| File | Segment | Cols in file | Cols used | Static? |
-|------|---------|--------------|-----------|---------|
-| LPS Header | Both | 1 (26 names) | 26 names | Yes |
-| LPS Extract | LPS | 26 | 26 | No |
-| Alfa Extract | ALFA | 31 | 26 | No |
-
-**Next fileset (not covered here):** TCM files, Forecast Parameters, CAP ASCII name files.
-
----
-
-*Source: June 2026 sample files + Alteryx workflows `Residual Forecast v03 … PVs ALFA.yxwz` / `v04 … CV ALFA.yxwz`.*
+*Code references: `input_config.py`, `stage_inputs.py`, `gcs_config.py`, `output_schema.py`.*

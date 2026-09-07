@@ -11,6 +11,25 @@ def test_standardize_extract_renames_cap_id():
     assert "CAP ID" not in out.columns
 
 
+def test_standardize_extract_preserves_alfa_tail_columns():
+    raw = pd.DataFrame(
+        [[1] * 31],
+        columns=[f"col{i}" for i in range(26)]
+        + [
+            "0080_series",
+            "0020_modelcode",
+            "0001_productcode",
+            "0001_product",
+            "0080_entitywers",
+        ],
+    )
+    header = [f"h{i}" for i in range(26)]
+    out = schemas.standardize_extract(raw, header)
+    assert len(out.columns) == 31
+    assert out["0080_series"].iloc[0] == 1
+    assert "0080_entitywers" in out.columns
+
+
 def test_parse_forecast_params_reads_first_row():
     df = pd.DataFrame([{"Auction Performance": 0.993, "Auction Costs": 221}])
     params = schemas.parse_forecast_params(df)
