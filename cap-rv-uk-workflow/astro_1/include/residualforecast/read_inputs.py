@@ -1,7 +1,10 @@
 """Read residual-forecast inputs from GCS and return standardised DataFrames.
 
 Flow:
-  read_inputs()  →  _fetch_raw_from_gcs()  →  standardize_inputs()
+  read_inputs()
+    → resolve_env_config() + build_paths()
+    → _fetch_raw_from_gcs()  (config/ + inputs/{month}/{segment}/)
+    → standardize_inputs()
 """
 
 import fnmatch
@@ -15,11 +18,30 @@ from include.residualforecast.exceptions import (
     MissingInputFileError,
     ResidualForecastError,
 )
+from include.residualforecast.gcs_config import build_paths, resolve_env_config
 
 
 # ---------------------------------------------------------------------------
 # Standardise raw Excel dict → typed DataFrames
 # ---------------------------------------------------------------------------
+
+def print_dataframe_previews(result, head=10):
+    """Print top rows of loaded DataFrames (visible in Airflow task logs / pytest -s)."""
+    vehicle_type = result.get("vehicle_type", "?")
+    paths = result.get("paths") or {}
+    segment = paths.get("segment")
+    label = f"[{segment}/{vehicle_type}]" if segment else f"[{vehicle_type}]"
+    summary = result["summary"]
+
+    print(f"{label} === extract ({summary['extract_rows']} rows) ===")
+    print(result["extract"].head(head).to_string())
+    print(f"{label} === tcm ({summary['tcm_rows']} rows) ===")
+    print(result["tcm"].head(head).to_string())
+    print(f"{label} === model_lookups ({summary['lookup_rows']} rows) ===")
+    print(result["model_lookups"].head(head).to_string())
+    print(f"{label} === forecast_params ===")
+    print(result["forecast_params"])
+
 
 def standardize_inputs(raw, vehicle_type):
     header_names = schemas.lps_header_names(raw["lps_header"]["Sheet1"])
@@ -31,19 +53,12 @@ def standardize_inputs(raw, vehicle_type):
     params = schemas.parse_forecast_params(raw["forecast_parameters"]["Sheet1"])
     lookups = schemas.standardize_model_lookups(raw["forecast_parameters"]["Lookups"])
 
-    cap_schemas = {
-        "cprval": schemas.ascii_column_names(raw["cprval_ascii_names"]["Sheet1"]),
-        "cprrvn": schemas.ascii_column_names(raw["cprrvn_ascii_names"]["Sheet1"]),
-        "cprrvu": schemas.ascii_column_names(raw["cprrvu_ascii_names"]["Sheet1"]),
-    }
-
     return {
         "vehicle_type": vehicle_type,
         "extract": extract,
         "tcm": tcm,
         "forecast_params": params,
         "model_lookups": lookups,
-        "cap_schemas": cap_schemas,
         "summary": {
             "extract_rows": len(extract),
             "extract_cols": len(extract.columns),
@@ -88,11 +103,14 @@ def _list_blob_names(client, bucket, prefix):
     return names, prefix
 
 
-def _match_blob(blob_names, pattern):
+def _match_blob(blob_names, pattern, reject_substr=None):
     pattern_lower = pattern.lower()
+    reject = (reject_substr or "").lower()
     matches = []
     for name in blob_names:
         basename = os.path.basename(name)
+        if reject and reject in basename.lower():
+            continue
         if fnmatch.fnmatch(basename.lower(), pattern_lower):
             matches.append(name)
     if not matches:
@@ -100,26 +118,54 @@ def _match_blob(blob_names, pattern):
     return sorted(matches, key=lambda n: (len(os.path.basename(n)), n))[0]
 
 
-def _fetch_raw_from_gcs(bucket, prefix, file_specs, project_id, client=None):
-    from google.cloud import storage
-
-    client = client or storage.Client(project=project_id)
+def _fetch_specs_from_prefix(bucket, prefix, file_specs, project_id, client):
     blob_names, _ = _list_blob_names(client, bucket, prefix)
-
     loaded = {}
     missing = []
 
     for key, spec in file_specs.items():
-        blob_name = _match_blob(blob_names, spec["glob"])
+        blob_name = _match_blob(
+            blob_names,
+            spec["glob"],
+            reject_substr=spec.get("reject_substr"),
+        )
         if blob_name is None:
             missing.append(f"{key} ({spec['glob']})")
             continue
         content = client.bucket(bucket).blob(blob_name).download_as_bytes()
         loaded[key] = _read_workbook_bytes(content, spec["sheets"], label=blob_name)
 
+    return loaded, missing
+
+
+def _fetch_raw_from_gcs(paths, file_specs, client=None):
+    from google.cloud import storage
+
+    client = client or storage.Client(project=paths["gcp_project"])
+    bucket = paths["input_bucket"]
+
+    static_specs = {k: v for k, v in file_specs.items() if k in cfg.STATIC_FILES}
+    monthly_specs = {k: v for k, v in file_specs.items() if k not in cfg.STATIC_FILES}
+
+    loaded = {}
+    missing = []
+
+    for prefix, specs in (
+        (paths["static_prefix"], static_specs),
+        (paths["input_prefix"], monthly_specs),
+    ):
+        if not specs:
+            continue
+        part, part_missing = _fetch_specs_from_prefix(
+            bucket, prefix, specs, paths["gcp_project"], client
+        )
+        loaded.update(part)
+        for item in part_missing:
+            missing.append(f"{item} @ gs://{bucket}/{prefix.rstrip('/')}/")
+
     if missing:
         raise MissingInputFileError(
-            f"Missing input file(s) in gs://{bucket}/{prefix}: {', '.join(missing)}"
+            "Missing input file(s): " + ", ".join(missing)
         )
 
     return loaded
@@ -131,44 +177,58 @@ def _fetch_raw_from_gcs(bucket, prefix, file_specs, project_id, client=None):
 
 def read_inputs(
     vehicle_type,
-    input_bucket=None,
-    input_prefix=None,
-    gcp_project=None,
+    segment=None,
+    forecast_month=None,
     cap_date=None,
+    input_bucket=None,
     output_bucket=None,
+    gcp_project=None,
+    static_prefix=None,
+    input_prefix=None,
     output_prefix=None,
+    preview=True,
+    head=10,
 ):
-    missing = [
-        name
-        for name, value in [
-            ("input_bucket", input_bucket),
-            ("input_prefix", input_prefix),
-            ("gcp_project", gcp_project),
-        ]
-        if not value
-    ]
-    if missing:
-        raise ResidualForecastError(
-            f"Missing required path(s) from DAG: {', '.join(missing)}"
-        )
+    """Read and standardise Excel inputs for one vehicle type and segment.
 
-    specs = cfg.files_for_vehicle_type(vehicle_type)
-    raw = _fetch_raw_from_gcs(
-        input_bucket, input_prefix, specs, gcp_project
-    )
+    Bucket names resolve from ``residual_forecast_config`` (dev/prod) unless
+    explicit path overrides are passed (tests / Trigger DAG w/ config).
+    """
+    segment = (segment or cfg.ALFA).lower()
+    if not forecast_month:
+        raise ResidualForecastError("forecast_month is required (e.g. 2026-07)")
+
+    if input_bucket and gcp_project and static_prefix and input_prefix:
+        paths = {
+            "input_bucket": input_bucket,
+            "output_bucket": output_bucket or input_bucket,
+            "gcp_project": gcp_project,
+            "static_prefix": static_prefix.rstrip("/"),
+            "input_prefix": input_prefix.rstrip("/"),
+            "output_prefix": (output_prefix or "").rstrip("/"),
+            "combined_output_prefix": cfg.combined_outputs_prefix(forecast_month),
+            "forecast_month": forecast_month,
+            "segment": segment,
+        }
+    else:
+        paths = build_paths(forecast_month, segment)
+
+    specs = cfg.files_for_run(segment, vehicle_type)
+    raw = _fetch_raw_from_gcs(paths, specs)
     result = standardize_inputs(raw, vehicle_type)
     result["paths"] = {
-        "input_bucket": input_bucket,
-        "input_prefix": input_prefix,
+        **paths,
         "cap_date": cap_date,
         "cap_gcs_prefix": f"{cap_date}/" if cap_date else None,
-        "output_bucket": output_bucket,
-        "output_prefix": output_prefix,
     }
 
-    summary = result["summary"]
-    print(
-        f"[{vehicle_type}] extract={summary['extract_rows']}x{summary['extract_cols']} "
-        f"tcm={summary['tcm_rows']}x{summary['tcm_cols']}"
-    )
+    if preview:
+        summary = result["summary"]
+        print(
+            f"[{segment}/{vehicle_type}] "
+            f"gs://{paths['input_bucket']}/{paths['input_prefix']}/ "
+            f"extract={summary['extract_rows']}x{summary['extract_cols']} "
+            f"tcm={summary['tcm_rows']}x{summary['tcm_cols']}"
+        )
+        print_dataframe_previews(result, head=head)
     return result

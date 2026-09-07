@@ -1,0 +1,53 @@
+"""Tests for GCS path layout and env config defaults."""
+
+from include.residualforecast import input_config as cfg
+from include.residualforecast.gcs_config import build_paths, resolve_env_config
+
+
+def test_static_prefix():
+    assert cfg.static_prefix() == "residual-forecast/config"
+
+
+def test_inputs_prefix():
+    assert cfg.inputs_prefix("2026-07", "alfa") == (
+        "residual-forecast/inputs/2026-07/alfa"
+    )
+
+
+def test_outputs_prefix():
+    assert cfg.outputs_prefix("2026-07", "lps") == (
+        "residual-forecast/outputs/2026-07/lps"
+    )
+
+
+def test_combined_outputs_prefix():
+    assert cfg.combined_outputs_prefix("2026-07") == (
+        "residual-forecast/outputs/2026-07/combined"
+    )
+
+
+def test_build_paths_uses_dev_defaults():
+    paths = build_paths("2026-07", "alfa", env=resolve_env_config())
+    assert paths["input_bucket"] == "prj-ml-cap-rv-uk-d-tg-rv-fr-inv-input"
+    assert paths["output_bucket"] == "prj-ml-cap-rv-uk-d-tg-rv-fr-inv-output"
+    assert paths["gcp_project"] == "ml-cap-rv-uk-i-d-400"
+    assert paths["static_prefix"] == "residual-forecast/config"
+    assert paths["input_prefix"] == "residual-forecast/inputs/2026-07/alfa"
+    assert paths["output_prefix"] == "residual-forecast/outputs/2026-07/alfa"
+    assert paths["combined_output_prefix"] == (
+        "residual-forecast/outputs/2026-07/combined"
+    )
+
+
+def test_alfa_monthly_specs_exclude_lps_extract():
+    specs = cfg.files_for_run(cfg.ALFA, cfg.PV)
+    assert "extract" in specs
+    assert specs["extract"]["glob"].startswith("Alfa")
+    assert "lps_header" in specs
+    assert "forecast_parameters" in specs
+
+
+def test_lps_monthly_specs():
+    specs = cfg.files_for_run(cfg.LPS, cfg.CV)
+    assert specs["extract"]["glob"] == "LPS Extract*.xlsx"
+    assert specs["tcm_cv"].get("reject_substr") == "ALFA"

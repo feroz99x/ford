@@ -61,10 +61,58 @@ def fetch_raw_from_local(input_dir, file_specs):
     return loaded
 
 
-def read_inputs_from_local(input_dir, vehicle_type):
+def join_portfolio_from_local(
+    input_dir,
+    vehicle_type,
+    forecast_month="2026-06",
+    preview=True,
+    head=10,
+):
+    from include.residualforecast.join_portfolio import (
+        join_extract_tcm,
+        print_portfolio_preview,
+    )
+
+    inputs = read_inputs_from_local(input_dir, vehicle_type, preview=False)
+    joined = join_extract_tcm(
+        inputs["extract"],
+        inputs["tcm"],
+        inputs["model_lookups"],
+        forecast_month=forecast_month,
+    )
+    inputs["portfolio"] = joined["portfolio"]
+    inputs["join_summary"] = joined["summary"]
+    if preview:
+        print_portfolio_preview(inputs, head=head)
+    return inputs
+
+
+def read_inputs_from_local(input_dir, vehicle_type, preview=True, head=10):
     from include.residualforecast import input_config as cfg
-    from include.residualforecast.read_inputs import standardize_inputs
+    from include.residualforecast.read_inputs import (
+        print_dataframe_previews,
+        standardize_inputs,
+    )
 
     specs = cfg.files_for_vehicle_type(vehicle_type)
     raw = fetch_raw_from_local(input_dir, specs)
-    return standardize_inputs(raw, vehicle_type)
+    result = standardize_inputs(raw, vehicle_type)
+    if preview:
+        print_dataframe_previews(result, head=head)
+    return result
+
+
+if __name__ == "__main__":
+    import sys
+
+    from include.residualforecast import input_config as cfg
+
+    sample_dir = Path(__file__).resolve().parents[3].parent / "sample_files"
+    vehicle_type = (sys.argv[1] if len(sys.argv) > 1 else cfg.PV).upper()
+    if vehicle_type not in cfg.VEHICLE_TYPES:
+        raise SystemExit(f"vehicle_type must be PV or CV, got: {vehicle_type}")
+
+    if len(sys.argv) > 2 and sys.argv[2].lower() == "join":
+        join_portfolio_from_local(sample_dir, vehicle_type, preview=True)
+    else:
+        read_inputs_from_local(sample_dir, vehicle_type, preview=True)

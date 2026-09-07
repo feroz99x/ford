@@ -1,109 +1,90 @@
-"""ALFA residual forecast — step 1: read and standardise inputs (PV + CV)."""
+"""Residual forecast — read Excel inputs and join extract + TCM (ALFA/LPS × PV/CV).
+
+Date rules (from the DAG run date, e.g. run on 2026-09-02):
+  forecast_month → 2026-09   (YYYY-MM of the run)
+  cap_date       → 2026-09-01 (1st day of that month, for CAP GCS paths later)
+
+Override either via Trigger DAG params (forecast_month / cap_date).
+
+Schedule: 09:00 Europe/London on the 1st of each month.
+"""
 
 import pendulum
 from datetime import timedelta
 
 from airflow.sdk import dag, Param
 from airflow.providers.standard.operators.python import PythonOperator
+from airflow.timetables.trigger import CronTriggerTimetable
 from airflow.utils.task_group import TaskGroup
 
 from include.residualforecast import input_config as cfg
-from include.residualforecast.read_inputs import read_inputs
+from include.residualforecast.join_portfolio import join_portfolio
 
-# All GCS paths — change here only, not in include/residualforecast.
-_BUCKET = "prj-ml-cap-rv-uk-d-dev-ml-cap-rv-uk"
-_GCP_PROJECT = "ml-cap-rv-uk-i-d-400"
+# Month of the run (override with params.forecast_month for replays).
+_MONTH = "{{ params.forecast_month or data_interval_end.format('YYYY-MM') }}"
+# CAP folder date = 1st of that month (override with params.cap_date if needed).
+_CAP_DATE = (
+    "{{ params.cap_date or "
+    "(params.forecast_month or data_interval_end.format('YYYY-MM')) ~ '-01' }}"
+)
 
-# Excel inputs (extract, TCM, Forecast Parameters, etc.)
-_INPUT_PREFIX = "residual-forecast/inputs/2026-07-01"
-
-# CAP CSVs from cap_data_ingestion: gs://{_BUCKET}/{cap_date}/{product_id}/
-_CAP_DATE = "2026-06-01"
-
-# Analysed Accounts output (step 5 — not written yet)
-_OUTPUT_PREFIX = "residual-forecast/outputs/2026-07-01"
-
-INPUT_BUCKET = "{{ params.input_bucket }}"
-INPUT_PREFIX = "{{ params.input_prefix }}"
-GCP_PROJECT = "{{ params.gcp_project }}"
-CAP_DATE = "{{ params.cap_date }}"
-OUTPUT_BUCKET = "{{ params.output_bucket }}"
-OUTPUT_PREFIX = "{{ params.output_prefix }}"
+READ_KWARGS = {
+    "forecast_month": _MONTH,
+    "cap_date": _CAP_DATE,
+}
 
 
 @dag(
-    description="ALFA residual forecast — read inputs from GCS (PV + CV)",
-    schedule=None,
+    description="Residual forecast — read inputs and join extract+TCM (ALFA+LPS, PV+CV)",
+    schedule=CronTriggerTimetable("0 9 1 * *", timezone="Europe/London"),
     start_date=pendulum.datetime(2026, 7, 1, tz="Europe/London"),
     catchup=False,
     dagrun_timeout=timedelta(minutes=30),
     tags=["residual_forecast", "astro_1"],
     params={
-        "input_bucket": Param(
-            default=_BUCKET,
+        "forecast_month": Param(
+            default="",
             type="string",
-            title="GCS bucket",
-        ),
-        "input_prefix": Param(
-            default=_INPUT_PREFIX,
-            type="string",
-            title="Excel input prefix",
-            description="Folder with Alfa Extract, TCM, Forecast Parameters, etc.",
+            title="Forecast month (optional)",
+            description="YYYY-MM input folder. Empty = month of the DAG run.",
         ),
         "cap_date": Param(
-            default=_CAP_DATE,
+            default="",
             type="string",
-            title="CAP publish date",
-            description="CAP files live at gs://<bucket>/<cap_date>/<product_id>/",
-        ),
-        "gcp_project": Param(
-            default=_GCP_PROJECT,
-            type="string",
-            title="GCP project",
-        ),
-        "output_bucket": Param(
-            default=_BUCKET,
-            type="string",
-            title="GCS output bucket",
-        ),
-        "output_prefix": Param(
-            default=_OUTPUT_PREFIX,
-            type="string",
-            title="GCS output prefix",
+            title="CAP date (optional)",
+            description="YYYY-MM-DD CAP publish folder. Empty = 1st of forecast month.",
         ),
     },
-    default_args={
-        "retries": 1,
-        "retry_delay": timedelta(minutes=2),
-    },
+    default_args={"retries": 1, "retry_delay": timedelta(minutes=2)},
 )
 def residual_forecast_dag():
-    read_kwargs = {
-        "input_bucket": INPUT_BUCKET,
-        "input_prefix": INPUT_PREFIX,
-        "gcp_project": GCP_PROJECT,
-        "cap_date": CAP_DATE,
-        "output_bucket": OUTPUT_BUCKET,
-        "output_prefix": OUTPUT_PREFIX,
-    }
-
-    with TaskGroup("pv") as pv_group:
+    with TaskGroup("alfa"):
         PythonOperator(
-            task_id="read_inputs",
-            python_callable=read_inputs,
-            op_kwargs={"vehicle_type": cfg.PV, **read_kwargs},
+            task_id="pv_join_portfolio",
+            python_callable=join_portfolio,
+            op_kwargs={"vehicle_type": cfg.PV, "segment": cfg.ALFA, **READ_KWARGS},
+            execution_timeout=timedelta(minutes=10),
+        )
+        PythonOperator(
+            task_id="cv_join_portfolio",
+            python_callable=join_portfolio,
+            op_kwargs={"vehicle_type": cfg.CV, "segment": cfg.ALFA, **READ_KWARGS},
             execution_timeout=timedelta(minutes=10),
         )
 
-    with TaskGroup("cv") as cv_group:
+    with TaskGroup("lps"):
         PythonOperator(
-            task_id="read_inputs",
-            python_callable=read_inputs,
-            op_kwargs={"vehicle_type": cfg.CV, **read_kwargs},
+            task_id="pv_join_portfolio",
+            python_callable=join_portfolio,
+            op_kwargs={"vehicle_type": cfg.PV, "segment": cfg.LPS, **READ_KWARGS},
             execution_timeout=timedelta(minutes=10),
         )
-
-    _ = (pv_group, cv_group)
+        PythonOperator(
+            task_id="cv_join_portfolio",
+            python_callable=join_portfolio,
+            op_kwargs={"vehicle_type": cfg.CV, "segment": cfg.LPS, **READ_KWARGS},
+            execution_timeout=timedelta(minutes=10),
+        )
 
 
 residual_forecast_dag = residual_forecast_dag()
