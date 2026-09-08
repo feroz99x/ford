@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from include.residualforecast import input_config as cfg
+from include.residualforecast import config as cfg
 from include.residualforecast.exceptions import OutputWriteError
 from include.residualforecast.output_schema import ACCOUNTS_SHEET, format_analysed_accounts
 

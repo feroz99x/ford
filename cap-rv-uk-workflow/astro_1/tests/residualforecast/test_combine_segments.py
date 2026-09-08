@@ -3,7 +3,7 @@
 import pandas as pd
 import pytest
 
-from include.residualforecast import input_config as cfg
+from include.residualforecast import config as cfg
 from include.residualforecast.combine_segments import combine_accounts, combine_segment_reports
 
 pytest.importorskip("pandas")

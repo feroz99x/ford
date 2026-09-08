@@ -11,14 +11,52 @@ import fnmatch
 import io
 import os
 
-from include.residualforecast import input_config as cfg
-from include.residualforecast import schemas
+from include.residualforecast import config as cfg
+from include.residualforecast.config import build_paths, resolve_env_config
 from include.residualforecast.exceptions import (
     InputReadError,
     MissingInputFileError,
     ResidualForecastError,
 )
-from include.residualforecast.gcs_config import build_paths, resolve_env_config
+
+
+def lps_header_names(header_df):
+    col = header_df.columns[0]
+    names = header_df[col].dropna().astype(str).str.strip().tolist()
+    return [n for n in names if n]
+
+
+def standardize_extract(raw_df, header_names):
+    count = min(len(header_names), raw_df.shape[1])
+    out = raw_df.iloc[:, :count].copy()
+    out.columns = header_names[:count]
+    if "CAP ID" in out.columns:
+        out = out.rename(columns={"CAP ID": "CAPID"})
+    if raw_df.shape[1] > count:
+        for idx in range(count, raw_df.shape[1]):
+            col_name = str(raw_df.columns[idx]).strip()
+            if col_name:
+                out[col_name] = raw_df.iloc[:, idx]
+    return out
+
+
+def standardize_tcm(raw_df):
+    out = raw_df.copy()
+    out.columns = [str(c).strip() for c in out.columns]
+    return out
+
+
+def parse_forecast_params(sheet1_df):
+    if sheet1_df.empty:
+        return {}
+    row = sheet1_df.iloc[0]
+    return {str(k).strip(): row[k] for k in sheet1_df.columns}
+
+
+def standardize_model_lookups(lookups_df):
+    out = lookups_df.copy()
+    out.columns = [str(c).strip() for c in out.columns]
+    return out
 
 
 # ---------------------------------------------------------------------------
@@ -44,14 +82,14 @@ def print_dataframe_previews(result, head=10):
 
 
 def standardize_inputs(raw, vehicle_type):
-    header_names = schemas.lps_header_names(raw["lps_header"]["Sheet1"])
-    extract = schemas.standardize_extract(raw["extract"][0], header_names)
+    header_names = lps_header_names(raw["lps_header"]["Sheet1"])
+    extract = standardize_extract(raw["extract"][0], header_names)
 
     tcm_key = "tcm_pv" if vehicle_type == cfg.PV else "tcm_cv"
-    tcm = schemas.standardize_tcm(raw[tcm_key]["sheet1"])
+    tcm = standardize_tcm(raw[tcm_key]["sheet1"])
 
-    params = schemas.parse_forecast_params(raw["forecast_parameters"]["Sheet1"])
-    lookups = schemas.standardize_model_lookups(raw["forecast_parameters"]["Lookups"])
+    params = parse_forecast_params(raw["forecast_parameters"]["Sheet1"])
+    lookups = standardize_model_lookups(raw["forecast_parameters"]["Lookups"])
 
     return {
         "vehicle_type": vehicle_type,

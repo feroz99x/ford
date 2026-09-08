@@ -11,7 +11,7 @@ Or run without pytest:
 
 import pytest
 
-from include.residualforecast import input_config as cfg
+from include.residualforecast import config as cfg
 from tests.residualforecast.local_reader import read_inputs_from_local
 
 pytest.importorskip("pandas")

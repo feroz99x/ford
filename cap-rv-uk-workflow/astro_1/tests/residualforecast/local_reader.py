@@ -69,7 +69,7 @@ def join_portfolio_from_local(
     preview=True,
     head=10,
 ):
-    from include.residualforecast import input_config as cfg
+    from include.residualforecast import config as cfg
     from include.residualforecast.join_portfolio import (
         join_extract_tcm,
         print_portfolio_preview,
@@ -172,7 +172,7 @@ def write_report_from_local(
         forecast_month=forecast_month,
         preview=False,
     )
-    from include.residualforecast import input_config as cfg
+    from include.residualforecast import config as cfg
 
     seg = segment or cfg.ALFA
     accounts = format_analysed_accounts(
@@ -200,7 +200,7 @@ def combine_reports_from_local(
     preview=True,
     head=10,
 ):
-    from include.residualforecast import input_config as cfg
+    from include.residualforecast import config as cfg
     from include.residualforecast.combine_segments import combine_segment_reports
     from include.residualforecast.write_report import read_excel_accounts
 
@@ -229,7 +229,7 @@ def combine_reports_from_local(
 
 
 def read_inputs_from_local(input_dir, vehicle_type, segment=None, preview=True, head=10):
-    from include.residualforecast import input_config as cfg
+    from include.residualforecast import config as cfg
     from include.residualforecast.read_inputs import (
         print_dataframe_previews,
         standardize_inputs,
@@ -248,7 +248,7 @@ def read_inputs_from_local(input_dir, vehicle_type, segment=None, preview=True, 
 if __name__ == "__main__":
     import sys
 
-    from include.residualforecast import input_config as cfg
+    from include.residualforecast import config as cfg
 
     sample_dir = Path(__file__).resolve().parents[3].parent / "sample_files"
     vehicle_type = (sys.argv[1] if len(sys.argv) > 1 else cfg.PV).upper()

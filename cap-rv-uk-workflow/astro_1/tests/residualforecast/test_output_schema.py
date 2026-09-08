@@ -3,7 +3,7 @@
 import pandas as pd
 import pytest
 
-from include.residualforecast import input_config as cfg
+from include.residualforecast import config as cfg
 from include.residualforecast.output_schema import (
     CORE_OUTPUT_COLUMNS,
     format_analysed_accounts,

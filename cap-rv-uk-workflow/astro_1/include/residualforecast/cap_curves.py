@@ -7,7 +7,7 @@ import re
 import numpy as np
 import pandas as pd
 
-from include.residualforecast.cap_config import BLACK_BOOK_GRADE, TERM_MONTHS
+from include.residualforecast.config import BLACK_BOOK_GRADE, TERM_MONTHS
 
 _FR_COL = re.compile(r"^Fr(\d+)_(\d+)$")
 _MILEAGE_COL = re.compile(r"^Mileage(\d+)$")

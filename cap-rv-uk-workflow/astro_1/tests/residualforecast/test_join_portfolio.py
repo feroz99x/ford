@@ -3,7 +3,7 @@
 import pandas as pd
 import pytest
 
-from include.residualforecast import input_config as cfg
+from include.residualforecast import config as cfg
 from include.residualforecast.exceptions import ResidualForecastError
 from include.residualforecast.join_portfolio import (
     benchmark_date_from_forecast_month,

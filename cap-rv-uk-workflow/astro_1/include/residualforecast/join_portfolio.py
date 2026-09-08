@@ -228,7 +228,7 @@ def join_portfolio(
     head=10,
 ):
     """Airflow task entry: load inputs from GCS, join extract + TCM, return portfolio."""
-    from include.residualforecast import input_config as cfg
+    from include.residualforecast import config as cfg
     from include.residualforecast.read_inputs import read_inputs
 
     inputs = read_inputs(

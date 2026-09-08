@@ -15,9 +15,9 @@ import io
 import os
 from dataclasses import dataclass
 
-from include.residualforecast import input_config as cfg
+from include.residualforecast import config as cfg
 from include.residualforecast.exceptions import MissingInputFileError, StageInputError
-from include.residualforecast.gcs_config import build_paths, resolve_env_config
+from include.residualforecast.config import build_paths, resolve_env_config
 
 ALFA_EXTRACT_SOURCE_GLOB = "Alfa_Sales*.csv"
 LPS_EXTRACT_DEST_GLOB = "LPS Extract*.xlsx"

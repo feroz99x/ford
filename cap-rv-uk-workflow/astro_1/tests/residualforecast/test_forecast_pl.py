@@ -51,7 +51,7 @@ def test_status_amber_and_red():
 
 
 def test_full_pipeline_with_augmented_cap(sample_dir):
-    from include.residualforecast import input_config as cfg
+    from include.residualforecast import config as cfg
     from tests.residualforecast.local_reader import forecast_pipeline_from_local
 
     cap_dir = sample_dir / "capfiles"

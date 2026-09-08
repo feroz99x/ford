@@ -5,24 +5,54 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
-from include.residualforecast import input_config as cfg
-from include.residualforecast.cap_config import VALUATION_BOOKS
+from include.residualforecast import config as cfg
+from include.residualforecast.config import VALUATION_BOOKS
 from include.residualforecast.cap_curves import (
     black_book_to_long,
     new_gold_to_long,
     used_gold_to_long,
 )
 from include.residualforecast.exceptions import ResidualForecastError
-from include.residualforecast.plate import (
-    add_car_plate_columns,
-    add_current_plate_columns,
-    is_current_plate,
-)
 from include.residualforecast.read_cap import read_cap_product, read_cap_product_from_gcs
 
 CAPID_COL = "CAPID"
 MONTHS_TO_MATURITY_COL = "MonthstoMaturity"
 NEWUSED_COL = "NEWUSED"
+
+
+def cap_plate_from_dates(dates: pd.Series) -> pd.DataFrame:
+    dt = pd.to_datetime(dates, errors="coerce")
+    reg_year = dt.dt.year
+    reg_month = dt.dt.month
+    offset = np.select([reg_month < 3, reg_month < 9], [49, 0], default=50)
+    plate = offset + (reg_year - 2000)
+    return pd.DataFrame(
+        {"RegYear": reg_year.astype("Int64"), "Plate": plate.astype("Int64").astype(str)},
+        index=dt.index,
+    )
+
+
+def add_car_plate_columns(portfolio: pd.DataFrame, regdate_col: str = "REGDATE") -> pd.DataFrame:
+    out = portfolio.copy()
+    plates = cap_plate_from_dates(out[regdate_col])
+    out["RegYear"] = plates["RegYear"]
+    out["Plate"] = plates["Plate"]
+    out["RegMonth"] = pd.to_datetime(out[regdate_col], errors="coerce").dt.month.astype("Int64")
+    return out
+
+
+def add_current_plate_columns(portfolio: pd.DataFrame, mnth_col: str = "Mnth") -> pd.DataFrame:
+    out = portfolio.copy()
+    plates = cap_plate_from_dates(out[mnth_col])
+    out["CurrentRegYear"] = plates["RegYear"]
+    out["CurrentPlate"] = plates["Plate"]
+    return out
+
+
+def is_current_plate(portfolio: pd.DataFrame) -> pd.Series:
+    return (portfolio["RegYear"] == portfolio["CurrentRegYear"]) & (
+        portfolio["Plate"].astype(str) == portfolio["CurrentPlate"].astype(str)
+    )
 
 
 def term_bounds(months_to_maturity: pd.Series) -> pd.DataFrame:
@@ -337,7 +367,7 @@ def cap_valuation(
         preview=False,
     )
 
-    from include.residualforecast.gcs_config import resolve_env_config
+    from include.residualforecast.config import resolve_env_config
 
     env = resolve_env_config()
     paths = joined.get("paths") or {}

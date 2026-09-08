@@ -1,7 +1,7 @@
 """Tests for GCS path layout and env config defaults."""
 
-from include.residualforecast import input_config as cfg
-from include.residualforecast.gcs_config import build_paths, resolve_env_config
+from include.residualforecast import config as cfg
+from include.residualforecast.config import build_paths, resolve_env_config
 
 
 def test_static_prefix():

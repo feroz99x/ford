@@ -4,7 +4,7 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from include.residualforecast import input_config as cfg
+from include.residualforecast import config as cfg
 from include.residualforecast.stage_inputs import (
     _dest_tcm_name,
     _match_blob_name,

@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from include.residualforecast.cap_config import PRODUCT_CODE
+from include.residualforecast.config import PRODUCT_CODE
 from include.residualforecast.exceptions import InputReadError, MissingInputFileError
 
 

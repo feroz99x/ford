@@ -260,22 +260,17 @@ Example: ALFA CV account `36297`
 
 ---
 
-## 4. Airflow DAG structure
+## 4. Airflow DAG structure (5 tasks)
 
 ```text
-stage_inputs
-    ├── alfa: pv_join → pv_cap → pv_pl → pv_write
-    │         cv_join → cv_cap → cv_pl → cv_write
-    └── lps:  pv_join → pv_cap → pv_pl → pv_write
-              cv_join → cv_cap → cv_pl → cv_write
-
-alfa_pv_write ──┐
-lps_pv_write  ──┼──► pv_combine
-alfa_cv_write ──┐
-lps_cv_write  ──┼──► cv_combine
+copy_inputs  (only when copy_required=true)
+    ├── alfa_pv  ──► lps_pv  (also writes PV Analysed Accounts ALL)
+    └── alfa_cv  ──► lps_cv  (also writes CV Analysed Accounts ALL)
 ```
 
-**DAG params:** `forecast_month`, `cap_date`, `cap_dir` (local dev), `skip_staging`, `local_output_dir`
+Each segment task runs the full pipeline in `pipeline.py` (read → join → CAP → P/L → write).
+
+**DAG params:** `forecast_month`, `cap_date`, `copy_required`, `cap_dir` (local dev), `local_output_dir`
 
 ---
 
@@ -300,7 +295,7 @@ lps_cv_write  ──┼──► cv_combine
 | 4 | `forecast_pl.py` |
 | 5 | `write_report.py`, `output_schema.py` |
 | 6 | `combine_segments.py` |
-| DAG | `dags/residual_forecast.py` |
+| DAG / orchestration | `dags/residual_forecast.py`, `pipeline.py` |
 
 ---
 

@@ -6,9 +6,9 @@ from pathlib import Path
 
 import pandas as pd
 
-from include.residualforecast import input_config as cfg
+from include.residualforecast import config as cfg
 from include.residualforecast.exceptions import OutputWriteError
-from include.residualforecast.gcs_config import build_paths
+from include.residualforecast.config import build_paths
 from include.residualforecast.write_report import (
     accounts_to_excel_bytes,
     download_excel_accounts,

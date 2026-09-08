@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pandas as pd
 
-from include.residualforecast import input_config as cfg
+from include.residualforecast import config as cfg
 from include.residualforecast.forecast_pl import (
     AUCTION_COSTS_KEY,
     AUCTION_PERFORMANCE_KEY,

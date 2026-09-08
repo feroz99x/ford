@@ -202,7 +202,7 @@ Sheet name: **`Accounts`** — one row per contract, 51 columns for CV (46 for P
 | Copy | `gs://1213-tcm-info-pv-cv/` (4 TCM files) | `inputs/{month}/alfa/` and `inputs/{month}/lps/` |
 | Verify only | LPS Extract already in input bucket | `inputs/{month}/lps/LPS Extract*.xlsx` |
 
-Set DAG param `skip_staging=true` if files are already in the input bucket.
+Set DAG param `copy_required=false` if files are already in the input bucket.
 
 ---
 
