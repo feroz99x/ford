@@ -1,2 +1,7 @@
 # Local sample data (Excel, CAP CSVs, Alteryx) — keep on disk, do not push
 sample_files/
+
+# Python artifacts
+__pycache__/
+*.py[cod]
+.pytest_cache/

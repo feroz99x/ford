@@ -466,9 +466,8 @@ GDMS maturity report and Residual Report.
 | Topic | Where |
 |-------|--------|
 | Architecture / pipeline steps | [residual-forecast-overview.md](./residual-forecast-overview.md) |
-| Input file columns | `python/residual-forecast/input-files.md` |
-| Dummy-vehicle walkthrough | `docs/residual-forecast/worked-example.md` |
-| Quarterly reserve / sign-off | `python/residual-forecast/uk_rv_reserving.md` |
+| Input files & GCS paths | [input-files.md](./input-files.md) |
+| One account walkthrough | [example.md](./example.md) |
 
 ---
 

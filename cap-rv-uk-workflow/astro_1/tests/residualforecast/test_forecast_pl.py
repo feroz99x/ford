@@ -1,9 +1,10 @@
 """Step-4 tests — forecast P/L and status."""
 
+import numpy as np
 import pandas as pd
 import pytest
 
-from include.residualforecast.forecast_pl import apply_forecast_pl
+from include.residualforecast.operators.data_prep_operators import apply_forecast_pl
 
 pytest.importorskip("pandas")
 
@@ -50,20 +51,68 @@ def test_status_amber_and_red():
     assert out["Status"].tolist() == ["G", "A", "R"]
 
 
-def test_full_pipeline_with_augmented_cap(sample_dir):
-    from include.residualforecast import config as cfg
-    from tests.residualforecast.local_reader import forecast_pipeline_from_local
+def test_lps_pv_uses_forecast_parameters_auction_performance():
+    portfolio = pd.DataFrame(
+        {
+            "ForecastValue": [10000.0],
+            "Residual Value - Original": [8000.0],
+        }
+    )
+    out = apply_forecast_pl(portfolio, PARAMS)
+    assert out["Forecast96"].iloc[0] == pytest.approx(9930.0)
 
-    cap_dir = sample_dir / "capfiles"
-    if not cap_dir.is_dir():
-        pytest.skip("sample capfiles not found")
+
+def test_status2_small_negative_steps_toward_zero():
+    portfolio = pd.DataFrame(
+        {
+            "ForecastValue": [10000.0],
+            "Residual Value - Original": [10050.0],
+        }
+    )
+    out = apply_forecast_pl(portfolio, PARAMS)
+    assert out["P/L"].iloc[0] < 0
+    assert out["Status2"].iloc[0] == pytest.approx(0.0)
+
+
+def test_ofpballoon_preserved_pl_uses_tcm_balloon():
+    portfolio = pd.DataFrame(
+        {
+            "ForecastValue": [10000.0],
+            "Residual Value - Original": [8000.0],
+            "OFPBALLOON": [7500.0],
+        }
+    )
+    out = apply_forecast_pl(portfolio, PARAMS)
+    assert out["OFPBALLOON"].iloc[0] == pytest.approx(7500.0)
+    assert out["P/L"].iloc[0] == pytest.approx(1930.0)
+
+
+def test_status_blank_when_forecast_value_missing():
+    portfolio = pd.DataFrame(
+        {
+            "ForecastValue": [np.nan],
+            "Residual Value - Original": [8000.0],
+            "OFPBALLOON": [8000.0],
+        }
+    )
+    out = apply_forecast_pl(portfolio, PARAMS)
+    assert out["Status"].iloc[0] is None or pd.isna(out["Status"].iloc[0])
+    assert pd.isna(out["Status2"].iloc[0])
+    assert pd.isna(out["Forecast96"].iloc[0])
+
+
+def test_full_pipeline_with_dummy_resources(resources_dir):
+    import include.residualforecast.gcp_config as cfg
+    from tests.residualforecast.local_reader import forecast_pipeline_from_local
+    from tests.residualforecast.resources.fixtures import ALFA_PV_IDS
 
     result = forecast_pipeline_from_local(
-        sample_dir, cfg.PV, forecast_month="2026-06", preview=False
+        resources_dir, cfg.PV, forecast_month="2026-06", preview=False
     )
     p = result["portfolio"]
     populated = p["ForecastValue"].notna().sum()
-    assert populated > 1000, f"expected many forecasts, got {populated}"
+    assert populated >= len(ALFA_PV_IDS) * 0.5, f"expected forecasts on dummy data, got {populated}"
+    assert len(p) == len(ALFA_PV_IDS)
     assert "Forecast96" in p.columns
     assert "Status" in p.columns
     assert p["Status"].isin(["G", "A", "R"]).all()

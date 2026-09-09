@@ -1,3 +1,8 @@
+# Runtime (Composer provides airflow + pandas; pin what the DAG tasks need).
 openpyxl==3.1.5
+pyyaml>=6.0
+google-cloud-storage>=2.14.0
+
+# Local / CI tests only
 pandas>=2.0
 pytest>=8.0

@@ -1,302 +1,268 @@
-# UK Residual Forecast — Pipeline Overview
+# UK Residual Forecast — Architecture Overview
 
-**Purpose:** Step-by-step explanation of what the pipeline does, in order.  
-**For file paths and bucket names** → see `input-files.md`.  
-**For business background** → see `residual-forecast-business-guide.md` (unchanged).
-
-**Status:** Steps 0–6 implemented in `residual_forecast_dag` (ALFA + LPS × PV + CV).
+**Purpose:** How the pipeline is built and how data flows — in the same order as the code.  
+**Not here:** file paths → `input-files.md` · business terms → `residual-forecast-business-guide.md` · one account walkthrough → `example.md`
 
 ---
 
-## 1. What we are building
+## What we ship
 
-Each month we produce **account-level forecast reports** showing:
-- What each car is worth at contract end (`ForecastValue`)
-- Whether the customer is in equity or shortfall vs the balloon (`P/L`)
-- A traffic-light status (`G` / `A` / `R`)
+Every month, **two Excel files** land in GCS:
 
-We run **four calculations** (ALFA PV, ALFA CV, LPS PV, LPS CV), then **combine** LPS + ALFA into one file per vehicle type.
+| Output | Columns | Contents |
+|--------|---------|----------|
+| `PV Analysed Accounts ALL.xlsx` | 49 | LPS PV rows + ALFA PV rows |
+| `CV Analysed Accounts ALL.xlsx` | 51 | LPS CV rows + ALFA CV rows (ALFA/combined layout) |
+
+Each row answers three questions: **value at maturity** (`ForecastValue`), **equity vs balloon** (`P/L`), **traffic light** (`G` / `A` / `R`).
+
+---
+
+## Code layout
+
+All logic lives under `include/residualforecast/`:
 
 ```text
-                    ALFA                          LPS
-                      │                             │
-          ┌───────────┴───────────┐     ┌───────────┴───────────┐
-          ▼                       ▼     ▼                       ▼
-       ALFA PV                 ALFA CV  LPS PV                 LPS CV
-          │                       │     │                       │
-          └───────────┬───────────┘     └───────────┬───────────┘
-                      ▼                             ▼
-           PV Analysed Accounts ALL      CV Analysed Accounts ALL
+include/residualforecast/
+├── gcp_config.py              buckets, paths, month/CAP helpers, env config
+├── utils.py                   Excel read/write helpers
+├── schemas/
+│   ├── PV_ANALYSED_ACCOUNTS.yaml    49-column contract
+│   └── CV_ANALYSED_ACCOUNTS.yaml    51-column contract
+└── operators/
+    ├── data_prep_operators.py   Steps 0–4 (stage, read, join, CAP, P/L)
+    └── data_load_operators.py   Steps 5–6 (format, combine, write GCS)
+
+dags/residual_forecast.py        Airflow DAG (3 tasks)
 ```
 
 ---
 
-## 2. The seven pipeline steps
+## Airflow DAG
 
-```text
- Step 0   Stage inputs        Copy upstream files into input bucket
-   │
- Step 1   Read & standardise  Load Excel + clean column names
-   │
- Step 2   Join extract + TCM  Match accounts, filter, derive dates/mileage
-   │
- Step 3   CAP valuation       Look up book value per account → ForecastValue
-   │
- Step 4   Forecast P/L        Apply rates, compute P/L and status
-   │
- Step 5   Write segment report  Excel per segment (ALFA or LPS)
-   │
- Step 6   Combine segments    LPS + ALFA → ALL file
+**Schedule:** 1st of each month, 09:00 UK · **Forecast month** = calendar month that just closed (run on 1 Sep → `2026-08`).
+
+```mermaid
+flowchart LR
+    subgraph DAG["residual_forecast_dag"]
+        S[stage_inputs]
+        PV[pv_forecast]
+        CV[cv_forecast]
+    end
+    S --> PV
+    S --> CV
+    PV --> O1["PV Analysed Accounts ALL.xlsx"]
+    CV --> O2["CV Analysed Accounts ALL.xlsx"]
 ```
+
+| Task | Callable | What it does |
+|------|----------|--------------|
+| `stage_inputs` | `stage_monthly_inputs` | Copy ALFA + TCM **if** `copy_inputs: true`; else skip |
+| `pv_forecast` | `run_vehicle_forecast(PV)` | LPS + ALFA in memory → one PV ALL file |
+| `cv_forecast` | `run_vehicle_forecast(CV)` | LPS + ALFA in memory → one CV ALL file |
+
+---
+
+## Pipeline (Steps 0 → 6)
+
+Same order as `data_prep_operators.py` → `data_load_operators.py`:
+
+```mermaid
+flowchart TB
+    subgraph S0["Step 0 — stage_inputs"]
+        A0[ALFA CSV + TCM from upstream buckets]
+        A0 --> B0[input bucket inputs/YYYY-MM/]
+    end
+    subgraph S1["Step 1 — read_inputs"]
+        B0 --> C1[Extract + TCM + Forecast Parameters + LPS Header]
+    end
+    subgraph S2["Step 2 — join_extract_tcm"]
+        C1 --> D2[Inner join on account · filter NEWUSED≠T]
+    end
+    subgraph S3["Step 3 — attach_cap_valuation"]
+        D2 --> E3[CAP lookup → ForecastValue]
+    end
+    subgraph S4["Step 4 — apply_forecast_pl"]
+        E3 --> F4[Forecast96 · P/L · Status · Status2]
+    end
+    subgraph S56["Steps 5–6 — write_combined_report"]
+        F4 --> G5[format to YAML schema]
+        G5 --> H6[LPS ∪ ALFA → GCS combined/]
+    end
+```
+
+> Steps 1–6 run **four times in memory** per forecast task (LPS PV, ALFA PV or LPS CV, ALFA CV), but only **one combined file** is written per vehicle type.
 
 ---
 
 ## Step 0 — Stage inputs
 
-**What:** Copy monthly files from upstream buckets into our **input bucket** folder structure.
+| `copy_inputs` | Behaviour |
+|---------------|-----------|
+| `false` *(default)* | **Verify only** — checks config + all ALFA/LPS monthly files exist in GCS |
+| `true` | Copy ALFA CSV → Excel, copy 4 TCM files, verify LPS Extract exists |
 
-| Source | Destination |
-|--------|-------------|
-| `gs://1360-alfa-sales/Alfa_Sales*.csv` | `inputs/{month}/alfa/Alfa Extract*.xlsx` (CSV converted to Excel) |
-| `gs://1213-tcm-info-pv-cv/` (TCM files) | `inputs/{month}/alfa/` and `inputs/{month}/lps/` |
-| LPS Extract | **Already in** `inputs/{month}/lps/` — task only checks it exists |
+Set via Airflow Variable `residual_forecast_config`. LPS Extract is **always manual** upload.
 
-Static files (`Forecast Parameters`, `LPS Header`) live in `config/` and are uploaded once.
+Static config (once): `config/Forecast Parameters.xlsx`, `config/LPS Header.xlsx`.
 
 ---
 
 ## Step 1 — Read & standardise
 
-**What:** Load all Excel files for one segment + vehicle type from GCS.
-
-### 1a. LPS Header → extract column names
-
-Raw extract files have messy headers (`'   PROPOSAL  '`, `'CAP ID'`).  
-**LPS Header.xlsx** is a list of **26 clean names in fixed order**.
-
-We rename extract columns **by position**:
+**Module:** `read_inputs` → `standardize_inputs`
 
 ```text
-Extract column 1  →  LPS Header name 1  →  PROPOSAL
-Extract column 2  →  LPS Header name 2  →  MANUFACTURER
-...
-Extract column 20 →  LPS Header name 20 →  CAPID
+  config/LPS Header.xlsx          Extract (messy headers)
+         │                              │
+         └──── rename cols 1–26 ────────┘
+                        │
+              Forecast Parameters (rates + model lookup)
+                        │
+                   TCM workbook (PV or CV file picks the slice)
 ```
 
-- **LPS Extract:** 26 columns → all renamed.
-- **Alfa Extract:** 31 columns → first 26 renamed, **columns 27–31 kept** (product codes for CV output).
-
-### 1b. Forecast Parameters
-
-**Forecast Parameters.xlsx** provides two things:
-
-| Sheet | Used for |
-|-------|----------|
-| `Sheet1` | `Auction Performance` (0.993), `Auction Costs` (£221), etc. |
-| `Lookups` | Map extract `MODEL` → report model name (`ModelInput` → `rEPORTModel`) |
-
-These rates are applied in Step 4.
-
-### 1c. TCM file
-
-The TCM Excel file is loaded (header on row 2). It brings MIS fields such as:
-- `Edited Account Number (LA)` — account key
-- `Residual Value - Original` — balloon from TCM
-- `Fuel Type`, `Registration Date`, `Vehicle Model (LA)`, VIN, etc.
-
-**Which TCM file** decides PV vs CV and ALFA vs LPS (see `input-files.md`).
+- **LPS Extract:** 26 columns, all renamed from header file.
+- **ALFA Extract:** 31 columns — first 26 renamed, **27–31 kept** (CV product codes).
 
 ---
 
 ## Step 2 — Join extract + TCM
 
-**What:** Build one portfolio table per segment × vehicle type.
-
-### 2a. Join keys
+**Module:** `join_extract_tcm`
 
 ```text
-Extract.PROPOSAL  =  TCM."Edited Account Number (LA)"
+  Extract.PROPOSAL  ═══  TCM."Edited Account Number (LA)"
+              │                    │
+              └──── inner join ────┘
+                        │
+              drop NEWUSED = 'T'
+              model lookup (MODEL → report name)
+              derive Mnth, MonthstoMaturity, ProjectedMileage, plates
 ```
 
-- **Inner join** — only accounts in **both** extract and TCM are kept.
-- The TCM file **is** the segment filter (e.g. `Car_ALFA` TCM → ALFA passenger cars only).
-
-### 2b. Filters & lookups
-
-1. Drop rows where `NEWUSED = 'T'` (trade-ins).
-2. Join **model lookup** from Forecast Parameters (`MODEL` → `rEPORTModel`).
-3. Deduplicate extract accounts (keep first).
-
-### 2c. Derived timing fields
-
-Using **benchmark month** = last day of the month **before** the forecast month  
-(e.g. forecast `2026-06` → benchmark `2026-05-31`):
-
-| Field | How calculated |
-|-------|----------------|
-| `Mnth` | Benchmark month-end |
-| `MatMnth` | Maturity date (month-end) |
-| `MonthstoMaturity` | Whole months from `Mnth` to maturity |
-| `CurrentAgeMnths` | Whole months from reg date to `Mnth` |
-| `ProjectedMileage` | Initial miles + (annual miles ÷ 12) × months to maturity |
-
-**Plate logic (Step 3 prep):**
-- `Plate` / `RegYear` from car `REGDATE`
-- `CurrentPlate` from benchmark `Mnth`
-- Compare → decide New Gold vs Used Gold vs Black Book blend
+**Benchmark date** = last day of month before forecast month (`2026-06` forecast → `2026-05-31`).
 
 ---
 
-## Step 3 — CAP valuation → `ForecastValue`
+## Step 3 — CAP valuation
 
-**What:** For each account, look up the CAP market value at contract maturity.
+**Module:** `attach_cap_valuation` · CAP from `gs://…-artifacts/{YYYY-MM}-01/{product_id}/`
 
-### 3a. Three CAP book types (per vehicle type)
+```mermaid
+flowchart TD
+    M{Months to maturity?}
+    M -->|"< 12"| BB[Black Book blend with Used Gold @ 12m]
+    M -->|"≥ 12"| P{On current plate?}
+    P -->|yes| NG[New Gold]
+    P -->|no| UG[Used Gold]
+```
 
-| Book | PV product | CV product | When used |
-|------|------------|------------|-----------|
-| **Used Gold** | CPRRVU (1242) | LPRRVU (1359) | Months to maturity ≥ 12, car plate ≠ current plate |
-| **New Gold** | CPRRVN (1204) | LPRRVN (1206) | Months to maturity ≥ 12, car plate = current plate |
-| **Black Book** | CPRVAL (1324) | LPRVAL (1202) | Months to maturity < 12 (blended with Used Gold 12m) |
+| Book | PV ID | CV ID |
+|------|-------|-------|
+| Used Gold | 1242 | 1359 |
+| New Gold | 1204 | 1206 |
+| Black Book | 1324 | 1202 |
 
-CAP files are **headerless CSVs** in the CAP ingestion bucket. Column names come from companion `*.schema.csv` files.
+Lookup keys: `CAPID`, plate era, term (6-month bands + interpolation), mileage (rounded up to 1,000).
 
-### 3b. How we look up a value
-
-For each account we use:
-
-| Key | Source |
-|-----|--------|
-| `CAPID` | Extract |
-| `RegYear` + `Plate` | From `REGDATE` (UK plate rules) |
-| Term | Rounded to nearest 6 months (up/down for interpolation) |
-| Mileage | `testtotalallowed` — projected mileage rounded up to 1,000 |
-
-**Interpolation:** If months-to-maturity falls between two 6-month term points, we blend the two CAP values. Same for mileage bands.
-
-**Black blend (< 12 months):**  
-`ForecastValue = UsedGold(12m) × (months/12) + BlackBook × (1 − months/12)`
-
-**Output column:** `ForecastValue` — forecast CAP book value at maturity.
+**Output:** `ForecastValue`
 
 ---
 
-## Step 4 — Forecast P/L & status
+## Step 4 — Forecast P/L
 
-**What:** Turn `ForecastValue` into business outcomes using rates from Forecast Parameters.
+**Module:** `apply_forecast_pl`
 
-### 4a. Formulas (in order)
+| # | Column | Formula |
+|---|--------|---------|
+| 1 | `Forecast96` | `ForecastValue × Auction Performance` |
+| 2 | `P/L` | `Forecast96 − balloon` *(TCM residual; extract `OFPBALLOON` kept on row)* |
+| 3 | `AfterCharges` | `P/L − Auction Costs` |
+| 4 | `Status` | `G` ≥ 0 · `A` ≥ −£1k · `R` below · blank if no forecast |
+| 5 | `Status2` | P/L stepped by £250, capped ±£1k |
 
-| Step | Column | Formula |
-|------|--------|---------|
-| 1 | `Forecast96` | `ForecastValue × Auction Performance` (0.993) |
-| 2 | `P/L` | `Forecast96 − balloon` |
-| 3 | `AfterCharges` | `P/L − Auction Costs` (£221) |
-| 4 | `Status` | `G` if P/L ≥ 0, `A` if P/L ≥ −£1,000, else `R` |
-| 5 | `Status2` | `floor(P/L ÷ 250) × 250`, capped at ±£1,000 |
-
-**Balloon** = `Residual Value - Original` from TCM (falls back to `OFPBALLOON` from extract if needed).
-
-### 4b. Rates applied to every row
-
-| Parameter | Typical value | Source |
-|-----------|---------------|--------|
-| Auction Performance | 0.993 | Forecast Parameters `Sheet1` |
-| Auction Costs | 221 | Forecast Parameters `Sheet1` |
+Rates from Forecast Parameters (typical: **0.993**, **£221**).
 
 ---
 
-## Step 5 — Write segment report
+## Steps 5–6 — Format, combine, write
 
-**What:** Export the portfolio to Excel — sheet **`Accounts`**, 51 columns (CV) or 46 (PV LPS).
-
-| Segment | Vehicle | Output file |
-|---------|---------|-------------|
-| ALFA | PV | `Analysed Accounts.xlsx` |
-| ALFA | CV | `CV Analysed Accounts.xlsx` |
-| LPS | PV | `Analysed Accounts.xlsx` |
-| LPS | CV | `CV Analysed Accounts.xlsx` |
-
-Uploaded to: `gs://<output-bucket>/residual-forecast/outputs/{month}/{alfa|lps}/`
-
----
-
-## Step 6 — Combine LPS + ALFA
-
-**What:** Append ALFA rows after LPS rows for the same vehicle type.
-
-| Vehicle | Output file | Path |
-|---------|-------------|------|
-| PV | `PV Analysed Accounts ALL.xlsx` | `outputs/{month}/combined/` |
-| CV | `CV Analysed Accounts ALL.xlsx` | `outputs/{month}/combined/` |
-
-PV and CV are **never** merged with each other.
-
----
-
-## 3. End-to-end data flow (one account)
-
-Example: ALFA CV account `36297`
+**Module:** `write_combined_report` / `run_vehicle_forecast`
 
 ```text
-1. Alfa Extract row          PROPOSAL=36297, CAPID=62011, REGDATE, OFPBALLOON, …
-         +
-2. TCM CV_ALFA row           Account match, Residual Value, Fuel Type, VIN, …
-         ↓ join (Step 2)
-3. Portfolio row             MonthstoMaturity=48, Plate=26, ProjectedMileage, …
-         +
-4. CAP Used Gold curve       Lookup CAPID 62011, term, mileage, plate
-         ↓ (Step 3)
-5. ForecastValue             e.g. £8,145
-         ↓ (Step 4)
-6. Forecast96 = 8145 × 0.993 = £8,087.99
-   P/L         = 8087.99 − 7267  = £820.99
-   AfterCharges= 820.99 − 221    = £599.99
-   Status      = G
-   Status2     = floor(820.99/250)×250 = £750
-         ↓ (Step 5)
-7. Row in CV Analysed Accounts ALFA.xlsx
+  LPS segment (formatted)  ──┐
+                             ├── concat (LPS first) ──► YAML columns ──► GCS
+  ALFA segment (formatted) ──┘
+
+  outputs/{YYYY-MM}/combined/
+      PV Analysed Accounts ALL.xlsx
+      CV Analysed Accounts ALL.xlsx
+```
+
+**Quality gate:** `min_forecast_populated_pct` (default **100**) — task fails if coverage is below threshold. Override in `residual_forecast_config` for dev (e.g. `99`).
+
+---
+
+## One account (compressed)
+
+```text
+Extract + TCM  →  join  →  CAP curve  →  ForecastValue
+                                              ↓
+                                    Forecast96, P/L, Status
+                                              ↓
+                                    row in ALL.xlsx (Accounts sheet)
+```
+
+Worked numbers: see `example.md`.
+
+---
+
+## Runtime config
+
+| Setting | Default | Where |
+|---------|---------|--------|
+| Input / output buckets | dev TG buckets | `gcp_config.py` |
+| `copy_inputs` | `false` | `residual_forecast_config` variable |
+| `min_forecast_populated_pct` | `100` | `residual_forecast_config` variable |
+| Forecast month | previous calendar month | `closed_forecast_month` or DAG conf `forecast_month` |
+| CAP date | `{forecast-month}-01` | `cap_date_from_month` or DAG conf `cap_date` |
+| GCP project | `ml-cap-rv-uk-i-d-400` | `residual_forecast_config` |
+
+**Manual trigger example:** `{"forecast_month": "2026-06"}` — optional `cap_date` if CAP folder differs.
+
+### First GCS dev run checklist
+
+1. Upload inputs to `gs://…-input/residual-forecast/inputs/{month}/` + `config/`
+2. Confirm CAP at `gs://…-artifacts/{month}-01/{product_id}/` (6 products per PV/CV)
+3. Set Airflow Variable `residual_forecast_config` (example):
+
+```json
+{
+  "copy_inputs": false,
+  "min_forecast_populated_pct": 100
+}
+```
+
+4. Trigger DAG with conf `{"forecast_month": "2026-06"}` if not running on the 1st
+5. Expect outputs:
+
+```text
+gs://…-output/residual-forecast/outputs/{month}/combined/PV Analysed Accounts ALL.xlsx
+gs://…-output/residual-forecast/outputs/{month}/combined/CV Analysed Accounts ALL.xlsx
 ```
 
 ---
 
-## 4. Airflow DAG structure (5 tasks)
+## The four docs
 
-```text
-copy_inputs  (only when copy_required=true)
-    ├── alfa_pv  ──► lps_pv  (also writes PV Analysed Accounts ALL)
-    └── alfa_cv  ──► lps_cv  (also writes CV Analysed Accounts ALL)
-```
-
-Each segment task runs the full pipeline in `pipeline.py` (read → join → CAP → P/L → write).
-
-**DAG params:** `forecast_month`, `cap_date`, `copy_required`, `cap_dir` (local dev), `local_output_dir`
+| Doc | Read for… |
+|-----|-----------|
+| **residual-forecast-overview.md** *(this)* | Architecture & pipeline flow |
+| **input-files.md** | Buckets, paths, file names, CAP products |
+| **residual-forecast-business-guide.md** | Ford Options, balloons, business language |
+| **example.md** | One fictional account, every formula |
 
 ---
 
-## 5. The three docs to read
-
-| Doc | Read this for… |
-|-----|----------------|
-| **input-files.md** | Every input/output file, source path, GCS destination |
-| **residual-forecast-overview.md** (this file) | Pipeline steps and calculations |
-| **residual-forecast-business-guide.md** | Why we forecast, balloons, equity, business terms |
-
----
-
-## 6. Code map
-
-| Step | Module |
-|------|--------|
-| 0 | `stage_inputs.py` |
-| 1 | `read_inputs.py`, `schemas.py` |
-| 2 | `join_portfolio.py`, `plate.py` |
-| 3 | `cap_valuation.py`, `read_cap.py`, `cap_curves.py` |
-| 4 | `forecast_pl.py` |
-| 5 | `write_report.py`, `output_schema.py` |
-| 6 | `combine_segments.py` |
-| DAG / orchestration | `dags/residual_forecast.py`, `pipeline.py` |
-
----
-
-*Last updated to match astro_1 implementation (Steps 0–6, LPS Header tail columns, Status2 floor).*
+*Matches `astro_1` — operators layout, two combined outputs, YAML schemas.*

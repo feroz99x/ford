@@ -3,8 +3,9 @@
 **Purpose:** Single reference for **where files come from**, **where they land in GCS**, and **what each file is for**.
 
 **Related docs:**
-- `residual-forecast-overview.md` — step-by-step pipeline logic
-- `residual-forecast-business-guide.md` — business context (unchanged)
+- `residual-forecast-overview.md` — architecture & pipeline flow
+- `residual-forecast-business-guide.md` — business context
+- `example.md` — one account walkthrough
 
 **Forecast month example:** `2026-09` → folder `inputs/2026-09/`
 
@@ -16,7 +17,7 @@
 |-------------|-----------------|----------|
 | **Input** | `prj-ml-cap-rv-uk-d-tg-rv-fr-inv-input` | Excel inputs + static config |
 | **Output** | `prj-ml-cap-rv-uk-d-tg-rv-fr-inv-output` | Analysed Accounts reports |
-| **CAP ingestion** | `prj-ml-cap-rv-uk-d-dev-ml-cap-rv-uk` | Monthly CAP valuation CSVs |
+| **CAP artifacts** | `prj-ml-cap-rv-uk-dev-artifacts` | Monthly CAP valuation CSVs (`{YYYY-MM}-01/{product_id}/`) |
 | **ALFA extract (upstream)** | `1360-alfa-sales` | Raw ALFA sales CSV |
 | **TCM (upstream)** | `1213-tcm-info-pv-cv` | Raw TCM Excel files |
 
@@ -109,7 +110,7 @@ CAP books are read from the **CAP ingestion bucket**, not copied into the input 
 
 | Vehicle | Book type | Product ID | File code | Example path |
 |---------|-----------|------------|-----------|--------------|
-| **PV** | Black Book | 1324 | CPRVAL | `gs://<cap-bucket>/{cap_date}/1324/*_CPRVAL*.csv` |
+| **PV** | Black Book | 1324 | CPRVAL | `gs://prj-ml-cap-rv-uk-dev-artifacts/{cap_date}/1324/*_CPRVAL*.csv` |
 | **PV** | New Gold | 1204 | CPRRVN | `gs://<cap-bucket>/{cap_date}/1204/*_CPRRVN*.csv` |
 | **PV** | Used Gold | 1242 | CPRRVU | `gs://<cap-bucket>/{cap_date}/1242/*_CPRRVU*.csv` |
 | **CV** | Black Book | 1202 | LPRVAL | `gs://<cap-bucket>/{cap_date}/1202/*_LPRVAL*.csv` |
@@ -170,23 +171,16 @@ Column 20 raw header is often `CAP ID` → renamed to `CAPID`.
 
 All paths under: `gs://<output-bucket>/residual-forecast/outputs/{YYYY-MM}/`
 
-### 6.1 Segment reports (Step 5)
+### 6.1 Combined reports (deliverables)
 
-| Segment | Vehicle | Filename | GCS path |
-|---------|---------|----------|----------|
-| ALFA | PV | `Analysed Accounts.xlsx` | `outputs/{month}/alfa/Analysed Accounts.xlsx` |
-| ALFA | CV | `CV Analysed Accounts.xlsx` | `outputs/{month}/alfa/CV Analysed Accounts.xlsx` |
-| LPS | PV | `Analysed Accounts.xlsx` | `outputs/{month}/lps/Analysed Accounts.xlsx` |
-| LPS | CV | `CV Analysed Accounts.xlsx` | `outputs/{month}/lps/CV Analysed Accounts.xlsx` |
-
-Sheet name: **`Accounts`** — one row per contract, 51 columns for CV (46 for PV LPS).
-
-### 6.2 Combined reports (Step 6)
+The DAG writes **two** Excel files per month. Segment runs (LPS + ALFA) happen in memory; only the combined ALL files are uploaded.
 
 | Vehicle | Filename | GCS path | Contents |
 |---------|----------|----------|----------|
-| PV | `PV Analysed Accounts ALL.xlsx` | `outputs/{month}/combined/PV Analysed Accounts ALL.xlsx` | LPS PV rows + ALFA PV rows |
-| CV | `CV Analysed Accounts ALL.xlsx` | `outputs/{month}/combined/CV Analysed Accounts ALL.xlsx` | LPS CV rows + ALFA CV rows |
+| PV | `PV Analysed Accounts ALL.xlsx` | `outputs/{month}/combined/PV Analysed Accounts ALL.xlsx` | LPS PV rows + ALFA PV rows (49 columns) |
+| CV | `CV Analysed Accounts ALL.xlsx` | `outputs/{month}/combined/CV Analysed Accounts ALL.xlsx` | LPS CV rows + ALFA CV rows (51 columns, ALFA layout) |
+
+Sheet name: **`Accounts`**. CV ALL uses the ALFA/combined column layout; LPS CV-only tail columns are not included.
 
 ### 6.3 Key output columns
 
@@ -202,7 +196,9 @@ Sheet name: **`Accounts`** — one row per contract, 51 columns for CV (46 for P
 | Copy | `gs://1213-tcm-info-pv-cv/` (4 TCM files) | `inputs/{month}/alfa/` and `inputs/{month}/lps/` |
 | Verify only | LPS Extract already in input bucket | `inputs/{month}/lps/LPS Extract*.xlsx` |
 
-Set DAG param `copy_required=false` if files are already in the input bucket.
+**Dev default:** `copy_inputs` is **off** — `stage_inputs` **verifies** config + monthly files exist (no copy). Set `"copy_inputs": true` in Airflow Variable `residual_forecast_config` to copy from ALFA/TCM upstream buckets.
+
+**Other variable keys:** `min_forecast_populated_pct` (default `100`). **Manual DAG conf:** `{"forecast_month": "2026-06"}` optional `cap_date`.
 
 ---
 
@@ -225,4 +221,4 @@ For development / tests: `ford/sample_files/`
 
 ---
 
-*Code references: `input_config.py`, `stage_inputs.py`, `gcs_config.py`, `output_schema.py`.*
+*Code: `gcp_config.py`, `operators/data_prep_operators.py` (stage + read), `operators/data_load_operators.py` (write), `schemas/*.yaml`.*

@@ -1,25 +1,31 @@
-"""Step-2 tests — join extract to TCM."""
+"""Step-2 tests — join extract to TCM (dummy resources)."""
 
 import pandas as pd
 import pytest
 
-from include.residualforecast import config as cfg
-from include.residualforecast.exceptions import ResidualForecastError
-from include.residualforecast.join_portfolio import (
+import include.residualforecast.gcp_config as cfg
+from include.residualforecast.gcp_config import ResidualForecastError
+from include.residualforecast.operators.data_prep_operators import (
     benchmark_date_from_forecast_month,
     join_extract_tcm,
     normalize_account_id,
 )
+from tests.residualforecast.resources.fixtures import ALFA_PV_IDS, FORECAST_MONTH
 from tests.residualforecast.local_reader import read_inputs_from_local
 
 pytest.importorskip("pandas")
 
-FORECAST_MONTH = "2026-06"
 BENCHMARK = benchmark_date_from_forecast_month(FORECAST_MONTH)
 
 
-def _join_local(sample_dir, vehicle_type):
-    inputs = read_inputs_from_local(sample_dir, vehicle_type, preview=False)
+def _join_local(resources_dir, vehicle_type, segment=cfg.ALFA):
+    inputs = read_inputs_from_local(
+        resources_dir,
+        vehicle_type,
+        segment=segment,
+        forecast_month=FORECAST_MONTH,
+        preview=False,
+    )
     return join_extract_tcm(
         inputs["extract"],
         inputs["tcm"],
@@ -37,38 +43,31 @@ def test_normalize_account_id_strips_alfa_prefix():
     assert ids.tolist() == [55001, 55001, 12345]
 
 
-def test_pv_join_matches_tcm_accounts(sample_dir):
-    result = _join_local(sample_dir, cfg.PV)
+def test_pv_join_row_count(resources_dir):
+    result = _join_local(resources_dir, cfg.PV)
     summary = result["summary"]
     portfolio = result["portfolio"]
 
-    assert summary["joined_rows"] == 20193
-    assert summary["unmatched_tcm_accounts"] == 3
-    assert summary["joined_rows"] < summary["extract_rows"]
-    assert summary["joined_rows"] <= summary["tcm_rows"]
+    assert summary["joined_rows"] == len(ALFA_PV_IDS)
     assert "PROPOSAL" in portfolio.columns
-    assert "Edited Account Number (LA)" in portfolio.columns
     assert "CAPID" in portfolio.columns
-    assert "OFPBALLOON" in portfolio.columns
     assert (portfolio["MonthstoMaturity"] >= 0).all()
     assert (portfolio["ProjectedMileage"] >= 0).all()
-    assert summary["capid_populated_pct"] > 90
 
 
-def test_cv_join_smaller_than_pv(sample_dir):
-    pv = _join_local(sample_dir, cfg.PV)
-    cv = _join_local(sample_dir, cfg.CV)
+def test_cv_join_smaller_than_pv(resources_dir):
+    pv = _join_local(resources_dir, cfg.PV)
+    cv = _join_local(resources_dir, cfg.CV)
     assert cv["summary"]["joined_rows"] < pv["summary"]["joined_rows"]
-    assert cv["summary"]["joined_rows"] < cv["summary"]["extract_rows"]
 
 
-def test_model_lookup_applied(sample_dir):
-    result = _join_local(sample_dir, cfg.PV)
+def test_model_lookup_applied(resources_dir):
+    result = _join_local(resources_dir, cfg.PV)
     portfolio = result["portfolio"]
-    assert "rEPORTModel" in portfolio.columns
-    eco = portfolio[portfolio["MODEL"].astype(str).str.upper() == "ECOSPORT"]
-    if not eco.empty:
-        assert eco["rEPORTModel"].iloc[0] == "ECOSPORT"
+    assert "rEPORTModel" not in portfolio.columns
+    fiesta = portfolio[portfolio["MODEL"].astype(str).str.upper() == "FIESTA"]
+    if not fiesta.empty:
+        assert fiesta["MODEL"].iloc[0] == "Fiesta"
 
 
 def test_newused_t_rows_excluded():

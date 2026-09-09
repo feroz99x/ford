@@ -446,7 +446,7 @@ Use this when explaining or reviewing an account:
 |-----|-----------|
 | `residual-forecast-business-guide.md` | Business context |
 | `input-files.md` | File paths and CAP product IDs |
-| `residual-forecast-overview.md` | Full pipeline |
+| `residual-forecast-overview.md` | Architecture & pipeline flow |
 | `example.md` (this file) | One account with dummy numbers |
 
 ---

@@ -1,6 +1,6 @@
 import pandas as pd
 
-from include.residualforecast.read_inputs import (
+from include.residualforecast.operators.data_prep_operators import (
     parse_forecast_params,
     standardize_extract,
 )

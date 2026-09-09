@@ -1,0 +1,120 @@
+# Schema Baseline: PV_ANALYSED_ACCOUNTS
+# Output: PV Analysed Accounts ALL (LPS + ALFA combined)
+# GCS Target: prj-ml-cap-rv-uk-d-tg-rv-fr-inv-output/residual-forecast/outputs/{month}/combined/
+# Description: Account-level PV residual forecast report (Accounts sheet).
+#
+# This file is the static schema contract for Excel outputs written to GCS.
+# The write step shapes every row to these columns, in this order, with these types.
+#
+# Do NOT modify unless the Alteryx export layout has been reviewed and accepted.
+# Generated from: PV Analysed Accounts LPS CORRECTED FINAL.xlsx (Alteryx reference)
+# Total fields: 49
+
+code: PV_ANALYSED_ACCOUNTS
+product_name: PV Analysed Accounts
+sheet_name: Accounts
+vehicle_type: PV
+output_file: PV Analysed Accounts ALL.xlsx
+gcs_path: residual-forecast/outputs/{month}/combined/
+auction_performance_default: 0.993
+auction_costs_default: 221
+total_fields: 49
+fields:
+- name: Mnth
+  type: DateTime
+- name: PROPOSAL
+  type: Int32
+- name: CAPID
+  type: Int32
+- name: ANNUALMILES
+  type: Int32
+- name: INITIALMILES
+  type: Int32
+- name: CTERM
+  type: Int32
+- name: MANUFACTURER
+  type: String
+- name: MODEL
+  type: String
+- name: DERIVATIVE
+  type: String
+- name: ENGINESIZE
+  type: String
+- name: DOORS
+  type: String
+- name: TRANSMISSION
+  type: String
+- name: ENGINETYPE
+  type: String
+- name: BODYSTYLE
+  type: String
+- name: PUCHASEDATE
+  type: DateTime
+- name: NEWUSED
+  type: String
+- name: Fuel Type
+  type: String
+- name: Registration Date
+  type: DateTime
+- name: Mileage Allowed
+  type: Int32
+- name: Maturity Date - Current
+  type: DateTime
+- name: MODELYEAR
+  type: Int32
+- name: REGDATE
+  type: DateTime
+- name: MATURITYDATE
+  type: DateTime
+- name: MonthstoMaturity
+  type: Int32
+- name: RegYear
+  type: Int32
+- name: RegMonth
+  type: Int32
+- name: Plate
+  type: String
+- name: Auction Performance
+  type: Decimal
+- name: Auction Costs
+  type: Decimal
+- name: ForecastValue
+  type: Decimal
+- name: Forecast96
+  type: Decimal
+- name: P/L
+  type: Decimal
+- name: Status
+  type: String
+- name: AfterCharges
+  type: Decimal
+- name: Status2
+  type: Decimal
+- name: MatMnth
+  type: DateTime
+- name: OFPBALLOON
+  type: Decimal
+- name: DLRCODE
+  type: Int32
+- name: DLRNAME
+  type: String
+- name: PROGNUM
+  type: Int32
+- name: Finance Company
+  type: String
+- name: F27
+  type: String
+- name: ASSET_TYPE_CD
+  type: String
+- name: Market
+  type: String
+- name: Vehicle Model (LA)
+  type: String
+- name: Vehicle Identification Number (VIN)
+  type: String
+- name: Asset Type
+  type: String
+- name: Field_34
+  type: String
+- name: Field_34_2
+  type: String

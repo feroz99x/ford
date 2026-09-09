@@ -4,14 +4,16 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from include.residualforecast import config as cfg
-from include.residualforecast.stage_inputs import (
+import include.residualforecast.gcp_config as cfg
+from include.residualforecast.operators.data_prep_operators import (
+    StageCopy,
     _dest_tcm_name,
     _match_blob_name,
     csv_bytes_to_xlsx_bytes,
     month_label,
     stage_monthly_inputs,
     verify_lps_extract_present,
+    verify_monthly_inputs_present,
 )
 
 pytest.importorskip("pandas")
@@ -59,10 +61,37 @@ def test_verify_lps_extract_present():
     assert "LPS Extract" in result.dest_uri
 
 
-def test_stage_monthly_inputs_skip():
+def test_verify_monthly_inputs_present(monkeypatch):
+    client = MagicMock()
+    verified = [
+        StageCopy(None, "gs://input-bkt/residual-forecast/config/Forecast Parameters.xlsx", "verified"),
+    ]
+    monkeypatch.setattr(
+        "include.residualforecast.operators.data_prep_operators._verify_specs_in_prefix",
+        lambda *args, **kwargs: verified,
+    )
+    env = {"input_bucket": "input-bkt"}
+    result = verify_monthly_inputs_present(client, env, "2026-09")
+    assert len(result) == len(cfg.SEGMENTS) + 1
+
+
+def test_stage_monthly_inputs_skip_verifies_only(monkeypatch):
+    verified = [
+        StageCopy(None, "gs://input-bkt/residual-forecast/inputs/2026-09/lps/LPS Extract September 26.xlsx", "verified"),
+    ]
+    monkeypatch.setattr(
+        "include.residualforecast.operators.data_prep_operators._storage_client",
+        lambda project: MagicMock(),
+    )
+    monkeypatch.setattr(
+        "include.residualforecast.operators.data_prep_operators.verify_monthly_inputs_present",
+        lambda client, env, month: verified,
+    )
     result = stage_monthly_inputs(
         forecast_month="2026-09",
         skip_staging=True,
         preview=False,
     )
-    assert result["summary"]["skipped"] is True
+    assert result["summary"]["skipped_copy"] is True
+    assert result["summary"]["verified_only"] is True
+    assert result["summary"]["files"][0]["action"] == "verified"

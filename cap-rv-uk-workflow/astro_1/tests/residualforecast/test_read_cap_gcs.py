@@ -5,7 +5,7 @@ from unittest.mock import MagicMock
 import pandas as pd
 import pytest
 
-from include.residualforecast.read_cap import (
+from include.residualforecast.operators.data_prep_operators import (
     find_cap_gcs_blobs,
     read_cap_product_from_gcs,
 )

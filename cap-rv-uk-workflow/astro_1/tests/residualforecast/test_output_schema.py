@@ -3,12 +3,13 @@
 import pandas as pd
 import pytest
 
-from include.residualforecast import config as cfg
-from include.residualforecast.output_schema import (
+import include.residualforecast.gcp_config as cfg
+from include.residualforecast.operators.data_load_operators import (
     CORE_OUTPUT_COLUMNS,
     format_analysed_accounts,
+    output_columns,
 )
-from include.residualforecast.write_report import accounts_to_excel_bytes, read_excel_accounts
+from include.residualforecast.utils import accounts_to_excel_bytes, read_excel_accounts
 
 pytest.importorskip("pandas")
 
@@ -38,7 +39,13 @@ def test_format_analysed_accounts_core_columns():
     assert out["Auction Costs"].iloc[0] == pytest.approx(221.0)
 
 
-def test_cv_export_includes_alfa_tail_columns():
+def test_lps_pv_uses_forecast_parameters_auction_performance():
+    portfolio = pd.DataFrame({"PROPOSAL": [1], "ForecastValue": [10000.0]})
+    out = format_analysed_accounts(portfolio, PARAMS, cfg.PV)
+    assert out["Auction Performance"].iloc[0] == pytest.approx(0.993)
+
+
+def test_alfa_cv_export_includes_product_tail_columns():
     portfolio = pd.DataFrame(
         {
             "PROPOSAL": [36297],
@@ -53,7 +60,13 @@ def test_cv_export_includes_alfa_tail_columns():
     out = format_analysed_accounts(portfolio, PARAMS, cfg.CV)
     assert len(out.columns) == 51
     assert out["0080_series"].iloc[0] == "Limited"
-    assert out["0001_product"].iloc[0] == "Ford Options"
+    assert list(out.columns) == output_columns(cfg.CV)
+
+
+def test_cv_export_matches_expected_layout(expected_dir):
+    ref_path = expected_dir / cfg.combined_report_filename(cfg.CV)
+    ref_cols = list(pd.read_excel(ref_path, sheet_name="Accounts", nrows=0).columns)
+    assert list(output_columns(cfg.CV)) == ref_cols
 
 
 def test_excel_roundtrip_preserves_accounts_sheet():

@@ -1,69 +1,98 @@
-"""Residual forecast — monthly run for ALFA/LPS × PV/CV.
+"""Residual forecast — monthly run for PV and CV combined outputs.
 
 Runs on the 1st of each month at 09:00 UK time.
-Month and CAP date are taken from the DAG run date (no manual params).
+Forecast month is the calendar month that just closed (previous month relative
+to the run date). CAP date is the 1st of that month.
+
+Step 0 (stage_inputs): copy ALFA CSV + TCM workbooks into the input bucket when
+``copy_inputs`` is true in ``residual_forecast_config``; otherwise verify inputs.
+Steps 1–6 run in-memory per segment; only the combined ALL Excel files are written.
+CAP files are read from prj-ml-cap-rv-uk-dev-artifacts/{cap_date}/.
+
+Manual trigger: pass DAG conf ``{"forecast_month": "2026-06"}`` (optional
+``cap_date`` override). Scheduled runs ignore conf and use the closed month.
 """
 
-import pendulum
 from datetime import timedelta
 
-from airflow.sdk import dag
+import pendulum
 from airflow.providers.standard.operators.python import PythonOperator
+from airflow.sdk import dag
 from airflow.timetables.trigger import CronTriggerTimetable
 
-from include.residualforecast import config as cfg
-from include.residualforecast.pipeline import copy_inputs, run_segment_forecast
+import include.residualforecast.gcp_config as cfg
+from include.residualforecast.gcp_config import (
+    cap_date_for_run,
+    dag_run_conf,
+    forecast_month_for_run,
+    resolve_env_config,
+)
+from include.residualforecast.operators import run_vehicle_forecast
+from include.residualforecast.operators.data_prep_operators import stage_monthly_inputs
 
-_MONTH = "{{ data_interval_end.format('YYYY-MM') }}"
-_CAP_DATE = "{{ data_interval_end.format('YYYY-MM') }}-01"
 
-_TASK_KWARGS = {"forecast_month": _MONTH, "cap_date": _CAP_DATE}
+def _run_params(context):
+    conf = dag_run_conf(context)
+    month = forecast_month_for_run(context["data_interval_end"], conf)
+    cap_date = cap_date_for_run(month, conf)
+    return month, cap_date, conf
+
+
+def _stage_inputs_task(**context):
+    month, _, conf = _run_params(context)
+    skip_staging = not resolve_env_config().get("copy_inputs", False)
+    if conf.get("forecast_month") or conf.get("month"):
+        print(f"[stage_inputs] forecast_month override from DAG conf: {month}")
+    return stage_monthly_inputs(
+        forecast_month=month,
+        skip_staging=skip_staging,
+        preview=True,
+    )
+
+
+def _run_vehicle_forecast_task(vehicle_type, **context):
+    month, cap_date, conf = _run_params(context)
+    if conf.get("forecast_month") or conf.get("month"):
+        print(f"[{vehicle_type}] forecast_month override from DAG conf: {month}")
+    if conf.get("cap_date"):
+        print(f"[{vehicle_type}] cap_date override from DAG conf: {cap_date}")
+    return run_vehicle_forecast(
+        vehicle_type=vehicle_type,
+        forecast_month=month,
+        cap_date=cap_date,
+        preview=True,
+    )
 
 
 @dag(
-    description="Residual forecast — ALFA/LPS × PV/CV",
+    description="Residual forecast — stage inputs, then PV/CV combined ALL outputs",
     schedule=CronTriggerTimetable("0 9 1 * *", timezone="Europe/London"),
     start_date=pendulum.datetime(2026, 7, 1, tz="Europe/London"),
     catchup=False,
     dagrun_timeout=timedelta(hours=2),
-    tags=["residual_forecast", "astro_1"],
+    tags=["residual_forecast"],
     default_args={"retries": 1, "retry_delay": timedelta(minutes=2)},
 )
 def residual_forecast_dag():
-    copy = PythonOperator(
-        task_id="copy_inputs",
-        python_callable=copy_inputs,
-        op_kwargs=_TASK_KWARGS,
-        execution_timeout=timedelta(minutes=15),
+    stage_inputs = PythonOperator(
+        task_id="stage_inputs",
+        python_callable=_stage_inputs_task,
+        execution_timeout=timedelta(minutes=20),
     )
-    alfa_pv = PythonOperator(
-        task_id="alfa_pv",
-        python_callable=run_segment_forecast,
-        op_kwargs={"segment": cfg.ALFA, "vehicle_type": cfg.PV, **_TASK_KWARGS},
-        execution_timeout=timedelta(minutes=30),
+    pv_forecast = PythonOperator(
+        task_id="pv_forecast",
+        python_callable=_run_vehicle_forecast_task,
+        op_kwargs={"vehicle_type": cfg.PV},
+        execution_timeout=timedelta(minutes=45),
     )
-    alfa_cv = PythonOperator(
-        task_id="alfa_cv",
-        python_callable=run_segment_forecast,
-        op_kwargs={"segment": cfg.ALFA, "vehicle_type": cfg.CV, **_TASK_KWARGS},
-        execution_timeout=timedelta(minutes=30),
-    )
-    lps_pv = PythonOperator(
-        task_id="lps_pv",
-        python_callable=run_segment_forecast,
-        op_kwargs={"segment": cfg.LPS, "vehicle_type": cfg.PV, **_TASK_KWARGS},
-        execution_timeout=timedelta(minutes=35),
-    )
-    lps_cv = PythonOperator(
-        task_id="lps_cv",
-        python_callable=run_segment_forecast,
-        op_kwargs={"segment": cfg.LPS, "vehicle_type": cfg.CV, **_TASK_KWARGS},
-        execution_timeout=timedelta(minutes=35),
+    cv_forecast = PythonOperator(
+        task_id="cv_forecast",
+        python_callable=_run_vehicle_forecast_task,
+        op_kwargs={"vehicle_type": cfg.CV},
+        execution_timeout=timedelta(minutes=45),
     )
 
-    copy >> [alfa_pv, alfa_cv]
-    alfa_pv >> lps_pv
-    alfa_cv >> lps_cv
+    stage_inputs >> [pv_forecast, cv_forecast]
 
 
 residual_forecast_dag = residual_forecast_dag()

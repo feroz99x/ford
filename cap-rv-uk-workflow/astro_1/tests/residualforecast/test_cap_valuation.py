@@ -3,15 +3,17 @@
 import pandas as pd
 import pytest
 
-from include.residualforecast import config as cfg
-from include.residualforecast.cap_valuation import (
+import include.residualforecast.gcp_config as cfg
+from include.residualforecast.operators.data_prep_operators import (
+    _interpolate_term,
     attach_cap_valuation,
     compute_testtotalallowed,
+    new_gold_to_long,
     term_bounds,
     valuation_branch,
 )
-from include.residualforecast.join_portfolio import benchmark_date_from_forecast_month
-from include.residualforecast.cap_valuation import cap_plate_from_dates
+from include.residualforecast.operators.data_prep_operators import benchmark_date_from_forecast_month
+from include.residualforecast.operators.data_prep_operators import cap_plate_from_dates
 from tests.residualforecast.local_reader import join_portfolio_from_local
 
 pytest.importorskip("pandas")
@@ -30,13 +32,13 @@ def test_cap_plate_from_regdate_examples():
         ]
     )
     plates = cap_plate_from_dates(dates)
-    assert plates["Plate"].tolist() == ["25", "26", "75", "24"]
+    assert plates["Plate"].tolist() == [25, 26, 75, 24]
     assert plates["RegYear"].tolist() == [2025, 2026, 2025, 2024]
 
 
 def test_current_plate_at_june_2026_benchmark():
     plates = cap_plate_from_dates(pd.Series([BENCHMARK]))
-    assert plates["Plate"].iloc[0] == "26"
+    assert plates["Plate"].iloc[0] == 26
     assert plates["RegYear"].iloc[0] == 2026
 
 
@@ -45,6 +47,33 @@ def test_valuation_branch_rules():
     current = pd.Series([False, True, False, True])
     branches = valuation_branch(months, current)
     assert branches.tolist() == ["black_blend", "new_gold", "used_gold", "new_gold"]
+
+
+def test_new_gold_term_from_cap_column_suffix():
+    df = pd.DataFrame(
+        {
+            "CapId": [103009],
+            "MileagePoint01": [30],
+            "MileagePoint01Value06": [10000],
+            "MileagePoint01Value12": [9500],
+            "MileagePoint01Value18": [9000],
+            "MileagePoint01Value24": [8500],
+            "MileagePoint01Value36": [8000],
+        }
+    )
+    long = new_gold_to_long(df)
+    term_36_col = long.loc[long["Value"] == 8000, "Term"].iloc[0]
+    assert term_36_col == 36
+
+
+def test_interpolate_term_uses_low_value_at_low_bound():
+    low = pd.Series([1000.0])
+    high = pd.Series([1200.0])
+    months = pd.Series([12])
+    term_low = pd.Series([12])
+    term_high = pd.Series([18])
+    result = _interpolate_term(low, high, months, term_low, term_high)
+    assert result.iloc[0] == pytest.approx(1000.0)
 
 
 def test_term_bounds_alteryx_special_case():
@@ -82,17 +111,17 @@ def _portfolio_row_for_cap(cap_id, regdate, months_to_maturity, annual=6000, cte
     }
 
 
-def test_attach_cap_valuation_with_sample_capfiles(sample_dir):
-    cap_dir = sample_dir / "capfiles"
-    if not cap_dir.is_dir():
-        pytest.skip("sample capfiles not found")
+def test_attach_cap_valuation_with_dummy_capfiles(resources_dir):
+    from tests.residualforecast.resources.fixtures import CAP_ID
 
-    # CapId 103009 exists in sample CPRRVU; Mar-2025 plate -> used gold at Jun-2026.
+    cap_dir = resources_dir / "capfiles"
+
+    # Dummy CAP book uses CapId 103009 with Year/Letter 2024/24 (Mar-2024 reg).
     portfolio = pd.DataFrame(
         [
-            _portfolio_row_for_cap(103009, "2025-03-07", 24, annual=6000, cterm=27),
-            _portfolio_row_for_cap(103009, "2026-03-01", 24, annual=6000, cterm=27),
-            _portfolio_row_for_cap(103009, "2025-03-07", 6, annual=6000, cterm=27),
+            _portfolio_row_for_cap(CAP_ID, "2024-03-07", 24, annual=6000, cterm=27),
+            _portfolio_row_for_cap(CAP_ID, "2026-03-01", 24, annual=6000, cterm=27),
+            _portfolio_row_for_cap(CAP_ID, "2024-03-07", 6, annual=6000, cterm=27),
         ]
     )
 
@@ -110,21 +139,16 @@ def test_attach_cap_valuation_with_sample_capfiles(sample_dir):
     assert result["summary"]["forecast_populated_pct"] == 100.0
 
 
-def test_full_pipeline_step3_on_alfa_pv_subset(sample_dir):
-    cap_dir = sample_dir / "capfiles"
-    if not cap_dir.is_dir():
-        pytest.skip("sample capfiles not found")
+def test_full_pipeline_step3_on_alfa_pv_subset(resources_dir):
+    cap_dir = resources_dir / "capfiles"
 
-    joined = join_portfolio_from_local(sample_dir, cfg.PV, forecast_month=FORECAST_MONTH, preview=False)
-    subset = joined["portfolio"].head(50).copy()
-    # Force a few rows onto known sample CapIds so we get non-null forecasts.
-    cap_ids = [103009, 103011, 103010]
-    for i, cap_id in enumerate(cap_ids):
-        if i < len(subset):
-            subset.loc[subset.index[i], "CAPID"] = cap_id
+    joined = join_portfolio_from_local(
+        resources_dir, cfg.PV, forecast_month=FORECAST_MONTH, preview=False
+    )
+    subset = joined["portfolio"].copy()
 
     result = attach_cap_valuation(subset, cfg.PV, cap_dir=cap_dir)
     populated = result["portfolio"]["ForecastValue"].notna().sum()
-    assert populated >= 3
+    assert populated >= len(subset) * 0.5
     assert "RegYear" in result["portfolio"].columns
     assert "CurrentPlate" in result["portfolio"].columns

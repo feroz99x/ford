@@ -1,0 +1,19 @@
+{
+  "forecast_month": "2026-06",
+  "outputs": [
+    {
+      "vehicle_type": "PV",
+      "filename": "PV Analysed Accounts ALL.xlsx",
+      "combined_rows": 50,
+      "lps_rows": 25,
+      "alfa_rows": 25
+    },
+    {
+      "vehicle_type": "CV",
+      "filename": "CV Analysed Accounts ALL.xlsx",
+      "combined_rows": 25,
+      "lps_rows": 10,
+      "alfa_rows": 15
+    }
+  ]
+}

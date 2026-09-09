@@ -1,10 +1,50 @@
-"""Local folder fetch — for tests only."""
+"""Local folder fetch and full-pipeline runs — for tests and manual validation.
+
+Write combined ALL reports to a fixed local folder (mirrors GCS):
+
+    tests/output/{forecast_month}/
+        combined/PV Analysed Accounts ALL.xlsx
+        combined/CV Analysed Accounts ALL.xlsx
+
+Run via pytest (opt-in, not part of the default suite):
+
+    pytest tests/residualforecast/test_e2e_local_outputs.py -m e2e -s
+
+Or directly:
+
+    python tests/residualforecast/local_reader.py run-all
+    python tests/residualforecast/local_reader.py run-all CV --month 2026-06
+"""
 
 import fnmatch
+import json
 import os
 from pathlib import Path
 
-from include.residualforecast.exceptions import InputReadError, MissingInputFileError
+from include.residualforecast.gcp_config import InputReadError, MissingInputFileError
+
+
+def default_output_root() -> Path:
+    return Path(__file__).resolve().parents[1] / "output"
+
+
+def default_sample_dir() -> Path:
+    return Path(__file__).resolve().parents[3].parent / "sample_files"
+
+
+def segment_output_path(output_root, forecast_month, segment, vehicle_type):
+    import include.residualforecast.gcp_config as cfg
+
+    return (
+        Path(output_root)
+        / forecast_month
+        / segment
+        / cfg.segment_report_filename(vehicle_type)
+    )
+
+
+def month_output_root(output_root, forecast_month):
+    return Path(output_root) / forecast_month
 
 
 def _match_file(directory, pattern):
@@ -69,14 +109,15 @@ def join_portfolio_from_local(
     preview=True,
     head=10,
 ):
-    from include.residualforecast import config as cfg
-    from include.residualforecast.join_portfolio import (
-        join_extract_tcm,
-        print_portfolio_preview,
-    )
+    import include.residualforecast.gcp_config as cfg
+    from include.residualforecast.operators.data_prep_operators import join_extract_tcm
 
     inputs = read_inputs_from_local(
-        input_dir, vehicle_type, segment=segment, preview=False
+        input_dir,
+        vehicle_type,
+        segment=segment,
+        forecast_month=forecast_month,
+        preview=False,
     )
     joined = join_extract_tcm(
         inputs["extract"],
@@ -87,7 +128,7 @@ def join_portfolio_from_local(
     inputs["portfolio"] = joined["portfolio"]
     inputs["join_summary"] = joined["summary"]
     if preview:
-        print_portfolio_preview(inputs, head=head)
+        print(f"[join] portfolio rows={len(inputs['portfolio'])}")
     return inputs
 
 
@@ -99,10 +140,7 @@ def cap_valuation_from_local(
     preview=True,
     head=10,
 ):
-    from include.residualforecast.cap_valuation import (
-        attach_cap_valuation,
-        print_cap_valuation_preview,
-    )
+    from include.residualforecast.operators.data_prep_operators import attach_cap_valuation
 
     joined = join_portfolio_from_local(
         input_dir,
@@ -116,7 +154,8 @@ def cap_valuation_from_local(
     joined["portfolio"] = valued["portfolio"]
     joined["cap_summary"] = valued["summary"]
     if preview:
-        print_cap_valuation_preview(joined, head=head)
+        s = joined.get("cap_summary", {})
+        print(f"[cap] forecast_populated={s.get('forecast_populated_pct')}%")
     return joined
 
 
@@ -128,11 +167,8 @@ def forecast_pipeline_from_local(
     preview=True,
     head=10,
 ):
-    from include.residualforecast.forecast_pl import (
-        apply_forecast_pl,
-        print_forecast_pl_preview,
-    )
-    from include.residualforecast.cap_valuation import print_cap_valuation_preview
+    import include.residualforecast.gcp_config as cfg
+    from include.residualforecast.operators.data_prep_operators import apply_forecast_pl
 
     valued = cap_valuation_from_local(
         input_dir,
@@ -142,120 +178,193 @@ def forecast_pipeline_from_local(
         preview=False,
     )
     valued["portfolio"] = apply_forecast_pl(
-        valued["portfolio"], valued["forecast_params"]
+        valued["portfolio"],
+        valued["forecast_params"],
     )
     valued["pl_summary"] = {
         "status_counts": valued["portfolio"]["Status"].value_counts().to_dict(),
     }
     if preview:
-        print_cap_valuation_preview(valued, head=head)
-        print_forecast_pl_preview(valued, head=head)
+        print(f"[pl] status={valued['pl_summary']['status_counts']}")
     return valued
 
 
-def write_report_from_local(
+def run_vehicle_forecast_local(
     input_dir,
     vehicle_type,
-    segment=None,
-    output_dir=None,
+    output_root=None,
     forecast_month="2026-06",
     preview=True,
     head=10,
 ):
-    from include.residualforecast.output_schema import format_analysed_accounts
-    from include.residualforecast.write_report import print_write_preview, write_excel_local
+    """Run LPS + ALFA pipelines in memory and write one combined ALL file locally."""
+    import include.residualforecast.gcp_config as cfg
+    from include.residualforecast.operators.data_load_operators import (
+        format_analysed_accounts,
+        write_combined_report,
+    )
 
-    result = forecast_pipeline_from_local(
+    lps = forecast_pipeline_from_local(
         input_dir,
         vehicle_type,
-        segment=segment,
+        segment=cfg.LPS,
         forecast_month=forecast_month,
         preview=False,
     )
-    from include.residualforecast import config as cfg
-
-    seg = segment or cfg.ALFA
-    accounts = format_analysed_accounts(
-        result["portfolio"], result["forecast_params"], vehicle_type
+    alfa = forecast_pipeline_from_local(
+        input_dir,
+        vehicle_type,
+        segment=cfg.ALFA,
+        forecast_month=forecast_month,
+        preview=False,
     )
-    out_dir = Path(output_dir or input_dir) / "outputs" / seg
-    path = out_dir / cfg.segment_report_filename(vehicle_type)
-    write_excel_local(path, result["portfolio"], result["forecast_params"], vehicle_type)
-    result["accounts"] = accounts
-    result["write_summary"] = {
-        "filename": path.name,
-        "rows": len(accounts),
-        "segment": seg,
-        "local_path": str(path),
-    }
-    if preview:
-        print_write_preview(result, head=head)
-    return result
+    lps_accounts = format_analysed_accounts(
+        lps["portfolio"], lps["forecast_params"], vehicle_type
+    )
+    alfa_accounts = format_analysed_accounts(
+        alfa["portfolio"], alfa["forecast_params"], vehicle_type
+    )
 
-
-def combine_reports_from_local(
-    input_dir,
-    vehicle_type,
-    forecast_month="2026-06",
-    preview=True,
-    head=10,
-):
-    from include.residualforecast import config as cfg
-    from include.residualforecast.combine_segments import combine_segment_reports
-    from include.residualforecast.write_report import read_excel_accounts
-
-    out_root = Path(input_dir) / "outputs"
-    lps_path = out_root / cfg.LPS / cfg.segment_report_filename(vehicle_type)
-    alfa_path = out_root / cfg.ALFA / cfg.segment_report_filename(vehicle_type)
-    if not lps_path.is_file() or not alfa_path.is_file():
-        raise MissingInputFileError(
-            f"Run write_report_from_local for both LPS and ALFA first "
-            f"({lps_path}, {alfa_path})"
-        )
-
-    lps_accounts = read_excel_accounts(lps_path.read_bytes())
-    alfa_accounts = read_excel_accounts(alfa_path.read_bytes())
-    combined_dir = out_root / "combined"
-    result = combine_segment_reports(
+    output_root = Path(output_root or default_output_root())
+    combined_dir = month_output_root(output_root, forecast_month) / "combined"
+    result = write_combined_report(
         vehicle_type,
         forecast_month=forecast_month,
         lps_accounts=lps_accounts,
         alfa_accounts=alfa_accounts,
         local_output_dir=str(combined_dir),
         preview=preview,
-        head=head,
+    )
+    result["write_summary"]["local_path"] = str(
+        combined_dir / cfg.combined_report_filename(vehicle_type)
     )
     return result
 
 
-def read_inputs_from_local(input_dir, vehicle_type, segment=None, preview=True, head=10):
-    from include.residualforecast import config as cfg
-    from include.residualforecast.read_inputs import (
-        print_dataframe_previews,
-        standardize_inputs,
-    )
+def run_full_pipeline_local(
+    input_dir,
+    output_root=None,
+    forecast_month="2026-06",
+    vehicle_types=None,
+    preview=True,
+):
+    """Run PV and CV combined ALL reports into ``output_root``."""
+    import include.residualforecast.gcp_config as cfg
+
+    output_root = Path(output_root or default_output_root())
+    vehicle_types = tuple(vehicle_types or cfg.VEHICLE_TYPES)
+
+    combined_reports = []
+    skipped = []
+
+    for vehicle_type in vehicle_types:
+        try:
+            result = run_vehicle_forecast_local(
+                input_dir,
+                vehicle_type,
+                output_root=output_root,
+                forecast_month=forecast_month,
+                preview=preview,
+            )
+            combined_reports.append(result["write_summary"])
+        except MissingInputFileError as exc:
+            skipped.append({"vehicle_type": vehicle_type, "reason": str(exc)})
+            if preview:
+                print(f"[skip] {vehicle_type}: {exc}")
+
+    month_dir = month_output_root(output_root, forecast_month)
+    manifest = {
+        "forecast_month": forecast_month,
+        "input_dir": str(Path(input_dir).resolve()),
+        "output_root": str(month_dir.resolve()),
+        "combined_reports": combined_reports,
+        "skipped": skipped,
+    }
+    month_dir.mkdir(parents=True, exist_ok=True)
+    manifest_path = month_dir / "manifest.json"
+    manifest_path.write_text(json.dumps(manifest, indent=2), encoding="utf-8")
+    manifest["manifest_path"] = str(manifest_path)
+
+    if preview:
+        print(
+            f"\n[run_full_pipeline_local] wrote {len(combined_reports)} combined reports "
+            f"→ {month_dir}"
+        )
+        print(f"  manifest: {manifest_path}")
+
+    return manifest
+
+
+def read_inputs_from_local(
+    input_dir,
+    vehicle_type,
+    segment=None,
+    forecast_month="2026-06",
+    preview=True,
+    head=10,
+):
+    import include.residualforecast.gcp_config as cfg
+    from include.residualforecast.operators.data_prep_operators import standardize_inputs
 
     segment = segment or cfg.ALFA
-    specs = cfg.files_for_run(segment, vehicle_type)
+    specs = cfg.files_for_run(segment, vehicle_type, forecast_month=forecast_month)
     raw = fetch_raw_from_local(input_dir, specs)
     result = standardize_inputs(raw, vehicle_type)
     result["paths"] = {"segment": segment}
     if preview:
-        print_dataframe_previews(result, head=head)
+        s = result["summary"]
+        print(f"[read] extract={s['extract_rows']} tcm={s['tcm_rows']}")
     return result
 
 
 if __name__ == "__main__":
-    import sys
+    import argparse
 
-    from include.residualforecast import config as cfg
+    import include.residualforecast.gcp_config as cfg
 
-    sample_dir = Path(__file__).resolve().parents[3].parent / "sample_files"
-    vehicle_type = (sys.argv[1] if len(sys.argv) > 1 else cfg.PV).upper()
-    if vehicle_type not in cfg.VEHICLE_TYPES:
-        raise SystemExit(f"vehicle_type must be PV or CV, got: {vehicle_type}")
+    parser = argparse.ArgumentParser(description="Run residual forecast locally.")
+    parser.add_argument(
+        "command",
+        nargs="?",
+        default="read",
+        choices=["read", "join", "run-all"],
+        help="read inputs, join portfolio, or write all reports to tests/output/",
+    )
+    parser.add_argument(
+        "vehicle_type",
+        nargs="?",
+        default=cfg.PV,
+        help="PV or CV (ignored for run-all)",
+    )
+    parser.add_argument(
+        "--input-dir",
+        default=str(default_sample_dir()),
+        help="Folder with sample Excel + capfiles/",
+    )
+    parser.add_argument(
+        "--output-dir",
+        default=str(default_output_root()),
+        help="Root folder for written reports (default: tests/output/)",
+    )
+    parser.add_argument("--month", default="2026-06", help="Forecast month YYYY-MM")
+    args = parser.parse_args()
 
-    if len(sys.argv) > 2 and sys.argv[2].lower() == "join":
-        join_portfolio_from_local(sample_dir, vehicle_type, preview=True)
+    input_dir = Path(args.input_dir)
+    if not input_dir.is_dir():
+        raise SystemExit(f"Input directory not found: {input_dir}")
+
+    if args.command == "run-all":
+        run_full_pipeline_local(
+            input_dir,
+            output_root=args.output_dir,
+            forecast_month=args.month,
+            preview=True,
+        )
     else:
-        read_inputs_from_local(sample_dir, vehicle_type, preview=True)
+        vehicle_type = args.vehicle_type.upper()
+        if vehicle_type not in cfg.VEHICLE_TYPES:
+            raise SystemExit(f"vehicle_type must be PV or CV, got: {vehicle_type}")
+        if args.command == "join":
+            join_portfolio_from_local(input_dir, vehicle_type, preview=True)
+        else:
+            read_inputs_from_local(input_dir, vehicle_type, preview=True)

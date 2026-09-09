@@ -1,35 +1,30 @@
-"""Step-5 write segment report tests."""
+"""Step-5 write combined report tests."""
 
 import pandas as pd
 import pytest
 
-from include.residualforecast import config as cfg
-from include.residualforecast.output_schema import ACCOUNTS_SHEET
+import include.residualforecast.gcp_config as cfg
+from include.residualforecast.operators.data_load_operators import ACCOUNTS_SHEET
 
 pytest.importorskip("pandas")
 
-PARAMS = {"Auction Performance": 0.993, "Auction Costs": 221.0}
 
+def test_write_pv_combined_report_local(resources_dir, tmp_path):
+    from tests.residualforecast.local_reader import run_vehicle_forecast_local
+    from tests.residualforecast.resources.fixtures import ALFA_PV_IDS, LPS_PV_IDS
 
-def test_write_alfa_pv_report_local(sample_dir, tmp_path):
-    cap_dir = sample_dir / "capfiles"
-    if not cap_dir.is_dir():
-        pytest.skip("sample capfiles not found")
-
-    from tests.residualforecast.local_reader import write_report_from_local
-
-    result = write_report_from_local(
-        sample_dir,
+    result = run_vehicle_forecast_local(
+        resources_dir,
         cfg.PV,
-        segment=cfg.ALFA,
-        output_dir=tmp_path,
+        output_root=tmp_path,
         forecast_month="2026-06",
         preview=False,
     )
     path = result["write_summary"]["local_path"]
-    assert path.endswith("Analysed Accounts.xlsx")
+    assert path.endswith("PV Analysed Accounts ALL.xlsx")
     loaded = pd.read_excel(path, sheet_name=ACCOUNTS_SHEET)
-    assert len(loaded) == result["write_summary"]["rows"]
+    assert len(loaded) == len(LPS_PV_IDS) + len(ALFA_PV_IDS)
+    assert len(loaded) == result["write_summary"]["combined_rows"]
     assert "ForecastValue" in loaded.columns
     assert "Status" in loaded.columns
     assert loaded["Status"].isin(["G", "A", "R"]).all()
