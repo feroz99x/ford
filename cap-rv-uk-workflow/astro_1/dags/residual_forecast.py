@@ -21,6 +21,7 @@ from airflow.sdk import dag
 from airflow.timetables.trigger import CronTriggerTimetable
 
 import include.residualforecast.gcp_config as cfg
+from include.resource_specs import k8s_exec_config_resource_requirements_forecast_task
 from include.residualforecast.gcp_config import (
     cap_date_for_run,
     dag_run_conf,
@@ -52,10 +53,14 @@ def _stage_inputs_task(**context):
 
 def _run_vehicle_forecast_task(vehicle_type, **context):
     month, cap_date, conf = _run_params(context)
+    print(
+        f"[{vehicle_type}] Starting forecast (forecast_month={month}, cap_date={cap_date})",
+        flush=True,
+    )
     if conf.get("forecast_month") or conf.get("month"):
-        print(f"[{vehicle_type}] forecast_month override from DAG conf: {month}")
+        print(f"[{vehicle_type}] forecast_month override from DAG conf: {month}", flush=True)
     if conf.get("cap_date"):
-        print(f"[{vehicle_type}] cap_date override from DAG conf: {cap_date}")
+        print(f"[{vehicle_type}] cap_date override from DAG conf: {cap_date}", flush=True)
     return run_vehicle_forecast(
         vehicle_type=vehicle_type,
         forecast_month=month,
@@ -84,12 +89,14 @@ def residual_forecast_dag():
         python_callable=_run_vehicle_forecast_task,
         op_kwargs={"vehicle_type": cfg.PV},
         execution_timeout=timedelta(minutes=45),
+        executor_config=k8s_exec_config_resource_requirements_forecast_task,
     )
     cv_forecast = PythonOperator(
         task_id="cv_forecast",
         python_callable=_run_vehicle_forecast_task,
         op_kwargs={"vehicle_type": cfg.CV},
         execution_timeout=timedelta(minutes=45),
+        executor_config=k8s_exec_config_resource_requirements_forecast_task,
     )
 
     stage_inputs >> [pv_forecast, cv_forecast]

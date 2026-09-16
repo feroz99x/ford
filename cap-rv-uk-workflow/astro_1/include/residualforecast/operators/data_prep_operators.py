@@ -78,6 +78,23 @@ def _read_cap_csv_content(
         low_memory=False,
     )
 
+def _matches_cap_data(name: str, product_id: str, code: str) -> bool:
+    """Match CAP data CSVs from ingestion ({CODE}.{Mon}.csv) or legacy local names."""
+    lower = name.lower()
+    if not name.endswith(".csv") or "schema" in lower or "metadata" in lower:
+        return False
+    return (
+        fnmatch.fnmatch(name, f"{code}.*.csv")
+        or fnmatch.fnmatch(name, f"*_{product_id}_{code}*.csv")
+    )
+
+def _matches_cap_schema(name: str, product_id: str, code: str) -> bool:
+    """Match CAP schema CSVs from ingestion or legacy local names."""
+    return (
+        fnmatch.fnmatch(name, f"{code}.*.schema.csv")
+        or fnmatch.fnmatch(name, f"*_{product_id}_{code}*.schema.csv")
+    )
+
 def find_cap_file(cap_dir: Path, product_id: str) -> Path:
     """Locate a CAP CSV under ``cap_dir`` for ``product_id`` (e.g. 1242)."""
     cap_dir = Path(cap_dir)
@@ -85,17 +102,14 @@ def find_cap_file(cap_dir: Path, product_id: str) -> Path:
     if code is None:
         raise InputReadError(f"Unknown CAP product id: {product_id}")
 
-    pattern = f"*_{product_id}_{code}*.csv"
     matches = [
         p
         for p in cap_dir.iterdir()
-        if p.is_file()
-        and "schema" not in p.name.lower()
-        and fnmatch.fnmatch(p.name, pattern)
+        if p.is_file() and _matches_cap_data(p.name, product_id, code)
     ]
     if not matches:
         raise MissingInputFileError(
-            f"No CAP file matching {pattern!r} in {cap_dir}"
+            f"No CAP data file for product {product_id} ({code}) in {cap_dir}"
         )
     return sorted(matches, key=lambda p: p.name)[0]
 
@@ -119,10 +133,9 @@ def find_cap_gcs_blobs(blobs, product_id: str):
     schema_matches = []
     for blob in blobs:
         name = blob.name.split("/")[-1]
-        if "schema" in name.lower():
-            if fnmatch.fnmatch(name, f"*_{product_id}_{code}*.schema.csv"):
-                schema_matches.append(blob)
-        elif fnmatch.fnmatch(name, f"*_{product_id}_{code}*.csv"):
+        if _matches_cap_schema(name, product_id, code):
+            schema_matches.append(blob)
+        elif _matches_cap_data(name, product_id, code):
             data_matches.append(blob)
 
     if not data_matches:
@@ -149,12 +162,25 @@ def read_cap_product_from_gcs(
         from google.cloud import storage
 
         client = storage.Client(project=gcp_project)
+    prefix = f"{cap_date.strip().rstrip('/')}/{product_id}/"
     blobs = _list_cap_blobs(client, cap_bucket, cap_date, product_id)
     data_blob, schema_blob = find_cap_gcs_blobs(blobs, product_id)
+    code = PRODUCT_CODE.get(product_id, product_id)
+    print(
+        f"[CAP] Reading gs://{cap_bucket}/{prefix}{data_blob.name.split('/')[-1]} "
+        f"(product {product_id}, {code})",
+        flush=True,
+    )
 
     schema_names = load_cap_schema_from_bytes(schema_blob.download_as_bytes())
     data_content = data_blob.download_as_bytes()
-    return _read_cap_csv_content(data_content, schema_names)
+    frame = _read_cap_csv_content(data_content, schema_names)
+    print(
+        f"[CAP] Parsed product {product_id} ({code}): {len(frame):,} rows, "
+        f"{len(data_content):,} bytes",
+        flush=True,
+    )
+    return frame
 
 def load_cap_schema_from_bytes(content: bytes) -> list[str]:
     schema_df = pd.read_csv(io.BytesIO(content))

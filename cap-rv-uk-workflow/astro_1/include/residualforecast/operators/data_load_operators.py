@@ -14,6 +14,7 @@ from include.residualforecast.gcp_config import (
     VALUATION_BOOKS,
     build_paths,
 )
+from include.path_utils import safe_join, safe_open
 from include.residualforecast.utils import (
     accounts_to_excel_bytes,
     upload_bytes_to_gcs,
@@ -147,16 +148,21 @@ def portfolio_to_excel_bytes(
 
 
 def write_excel_local(
-    path: Path,
+    base_dir: str | Path,
+    filename: str,
     portfolio: pd.DataFrame,
     forecast_params: dict,
     vehicle_type: str,
 ):
-    """Write Analysed Accounts to a local filesystem path."""
-    path = Path(path)
-    path.parent.mkdir(parents=True, exist_ok=True)
+    """Write Analysed Accounts under ``base_dir`` using a containment-checked path."""
+    output_root = str(base_dir).strip()
+    if not output_root:
+        raise OutputWriteError("base_dir is required for local Excel output")
+
     content = portfolio_to_excel_bytes(portfolio, forecast_params, vehicle_type)
-    path.write_bytes(content)
+    with safe_open(output_root, filename, mode="wb") as handle:
+        handle.write(content)
+    return safe_join(output_root, filename)
 
 
 def combine_accounts(
@@ -173,7 +179,21 @@ def combine_accounts(
 
 def _load_cap_products(cap_reader, vehicle_type: str) -> dict:
     books = VALUATION_BOOKS[vehicle_type]
-    return {key: cap_reader(product_id) for key, product_id in books.items()}
+    products = {}
+    for key, product_id in books.items():
+        code = cfg.PRODUCT_CODE.get(product_id, product_id)
+        print(
+            f"[{vehicle_type}] Loading CAP {key} (product {product_id}, {code})...",
+            flush=True,
+        )
+        frame = cap_reader(product_id)
+        products[key] = frame
+        print(
+            f"[{vehicle_type}] Loaded CAP {key}: {len(frame):,} rows, "
+            f"{len(frame.columns)} columns",
+            flush=True,
+        )
+    return products
 
 
 def _min_forecast_pct() -> float:
@@ -201,6 +221,7 @@ def _run_segment_pipeline(
     cap_products=None,
 ) -> dict:
     """Run read → join → CAP → P/L for one segment (in memory)."""
+    print(f"[{vehicle_type}/{segment}] Starting segment pipeline...", flush=True)
     inputs = read_inputs(
         vehicle_type=vehicle_type,
         segment=segment,
@@ -213,6 +234,10 @@ def _run_segment_pipeline(
         inputs["tcm"],
         inputs["model_lookups"],
         forecast_month=forecast_month,
+    )
+    print(
+        f"[{vehicle_type}/{segment}] Joined portfolio: {joined['summary']['rows']} rows",
+        flush=True,
     )
     if cap_products is None and cap_reader is None:
         paths = inputs["paths"]
@@ -228,6 +253,10 @@ def _run_segment_pipeline(
         cap_products=cap_products,
     )
     portfolio = apply_forecast_pl(valued["portfolio"], inputs["forecast_params"])
+    print(
+        f"[{vehicle_type}/{segment}] Forecast complete: {len(portfolio)} rows",
+        flush=True,
+    )
     return {
         "portfolio": portfolio,
         "forecast_params": inputs["forecast_params"],
@@ -268,10 +297,19 @@ def write_combined_report(
     if lps_accounts is None or alfa_accounts is None:
         cap_date = cap_date or cfg.cap_date_from_month(forecast_month)
         paths = build_paths(forecast_month, cfg.ALFA)
+        print(
+            f"[{vehicle_type}] Loading CAP books from "
+            f"gs://{paths['cap_bucket']}/{cap_date}/",
+            flush=True,
+        )
+        from google.cloud import storage
+
+        gcs_client = storage.Client(project=paths["gcp_project"])
         cap_reader = make_cap_reader(
             cap_bucket=paths["cap_bucket"],
             cap_date=cap_date,
             gcp_project=paths["gcp_project"],
+            client=gcs_client,
         )
         cap_products = _load_cap_products(cap_reader, vehicle_type)
         lps_result = _run_segment_pipeline(
@@ -323,10 +361,12 @@ def write_combined_report(
     }
 
     if local_output_dir and str(local_output_dir).strip():
-        local_path = Path(str(local_output_dir).strip()) / filename
-        local_path.parent.mkdir(parents=True, exist_ok=True)
-        local_path.write_bytes(accounts_to_excel_bytes(combined))
-        write_info["local_path"] = str(local_path)
+        output_root = str(local_output_dir).strip()
+        excel_bytes = accounts_to_excel_bytes(combined)
+        with safe_open(output_root, filename, mode="wb") as handle:
+            handle.write(excel_bytes)
+        local_path = safe_join(output_root, filename)
+        write_info["local_path"] = local_path
         write_info["gcs_uri"] = None
     else:
         blob_path = f"{combined_prefix}/{filename}"

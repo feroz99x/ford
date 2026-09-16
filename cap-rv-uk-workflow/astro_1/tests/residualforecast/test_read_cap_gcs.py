@@ -30,6 +30,17 @@ def test_find_cap_gcs_blobs_picks_data_and_schema():
     assert schema.name.endswith(".schema.csv")
 
 
+def test_find_cap_gcs_blobs_accepts_ingestion_filename():
+    blobs = [
+        _fake_blob("2026-08-01/1202/LPRVAL.Aug.csv", b"a"),
+        _fake_blob("2026-08-01/1202/LPRVAL.Aug.schema.csv", b"b"),
+        _fake_blob("2026-08-01/1202/LPRVAL.Aug.metadata.csv", b"c"),
+    ]
+    data, schema = find_cap_gcs_blobs(blobs, "1202")
+    assert data.name.endswith("LPRVAL.Aug.csv")
+    assert schema.name.endswith("LPRVAL.Aug.schema.csv")
+
+
 def test_read_cap_product_from_gcs_parses_csv():
     schema_csv = b"FieldName\nCapId\nClean\n"
     data_csv = b"103009,15000\n"
