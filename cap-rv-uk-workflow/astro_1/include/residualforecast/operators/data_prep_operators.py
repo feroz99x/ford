@@ -1153,6 +1153,7 @@ def attach_cap_valuation(
         "valuation_branch_counts": work["valuation_branch"].value_counts().to_dict(),
         "cap_products": list(tables.keys()),
     }
+    del used_curves, new_curves, black_curves, tables, forecast
     return {"portfolio": work, "summary": summary}
 
 # --- forecast_pl.py ---

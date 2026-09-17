@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import gc
 from functools import lru_cache
 from pathlib import Path
 
@@ -259,20 +260,23 @@ def _run_segment_pipeline(
         flush=True,
     )
     print(f"[{vehicle_type}/{segment}] Applying forecast P/L...", flush=True)
-    portfolio = apply_forecast_pl(valued["portfolio"], inputs["forecast_params"])
+    forecast_params = inputs["forecast_params"]
+    portfolio = apply_forecast_pl(valued["portfolio"], forecast_params)
+    summary = {
+        **joined["summary"],
+        **valued["summary"],
+        "rows": len(portfolio),
+        "segment": segment,
+    }
+    del inputs, joined, valued
     print(
         f"[{vehicle_type}/{segment}] Forecast complete: {len(portfolio)} rows",
         flush=True,
     )
     return {
         "portfolio": portfolio,
-        "forecast_params": inputs["forecast_params"],
-        "summary": {
-            **joined["summary"],
-            **valued["summary"],
-            "rows": len(portfolio),
-            "segment": segment,
-        },
+        "forecast_params": forecast_params,
+        "summary": summary,
     }
 
 
@@ -326,6 +330,16 @@ def write_combined_report(
             cap_date,
             cap_products=cap_products,
         )
+        lps_rows = lps_result["summary"]["rows"]
+        lps_accounts = format_analysed_accounts(
+            lps_result["portfolio"],
+            lps_result["forecast_params"],
+            vehicle_type,
+        )
+        lps_coverage = {"summary": lps_result["summary"]}
+        del lps_result
+        gc.collect()
+
         alfa_result = _run_segment_pipeline(
             cfg.ALFA,
             vehicle_type,
@@ -333,19 +347,15 @@ def write_combined_report(
             cap_date,
             cap_products=cap_products,
         )
-        _require_forecast_coverage([lps_result, alfa_result], vehicle_type)
-        lps_accounts = format_analysed_accounts(
-            lps_result["portfolio"],
-            lps_result["forecast_params"],
-            vehicle_type,
-        )
+        _require_forecast_coverage([lps_coverage, alfa_result], vehicle_type)
         alfa_accounts = format_analysed_accounts(
             alfa_result["portfolio"],
             alfa_result["forecast_params"],
             vehicle_type,
         )
-        lps_rows = lps_result["summary"]["rows"]
         alfa_rows = alfa_result["summary"]["rows"]
+        del alfa_result, cap_products, cap_reader, gcs_client
+        gc.collect()
     else:
         lps_rows = len(lps_accounts)
         alfa_rows = len(alfa_accounts)
