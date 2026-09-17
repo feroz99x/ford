@@ -856,6 +856,24 @@ def _prepare_portfolio(portfolio: pd.DataFrame) -> pd.DataFrame:
     out["_cap_id"] = pd.to_numeric(out[CAPID_COL], errors="coerce").astype("Int64")
     return out
 
+def _filter_cap_table_for_portfolio(
+    table: pd.DataFrame,
+    cap_ids: pd.Index | pd.Series | np.ndarray,
+    book: str,
+) -> pd.DataFrame:
+    """Keep only CAP rows referenced by the portfolio (reduces melt memory)."""
+    unique_ids = pd.Index(cap_ids).dropna().unique()
+    if len(unique_ids) == 0:
+        return table
+    cap_col = _to_num(table["CapId"]).astype("Int64")
+    filtered = table.loc[cap_col.isin(unique_ids)].copy()
+    print(
+        f"[CAP] {book}: filtered {len(table):,} → {len(filtered):,} rows "
+        f"({len(unique_ids)} CapIds in portfolio)",
+        flush=True,
+    )
+    return filtered
+
 def _interp_cap_mileage(target: float, miles: np.ndarray, vals: np.ndarray) -> float:
     if miles.size == 0:
         return np.nan
@@ -1027,11 +1045,28 @@ def attach_cap_valuation(
     )
 
     work = _prepare_portfolio(portfolio)
+    cap_ids = work["_cap_id"].dropna().unique()
+    print(
+        f"[CAP] Attaching valuation to {len(work):,} portfolio rows "
+        f"({len(cap_ids)} unique CapIds)...",
+        flush=True,
+    )
+    tables = {
+        book: _filter_cap_table_for_portfolio(frame, cap_ids, book)
+        for book, frame in tables.items()
+    }
+
     forecast = pd.Series(np.nan, index=work.index, dtype="float64")
 
+    print("[CAP] Building used_gold curves...", flush=True)
     used_curves = used_gold_to_long(tables["used_gold"])
+    print(f"[CAP] used_gold curves: {len(used_curves):,} rows", flush=True)
+    print("[CAP] Building new_gold curves...", flush=True)
     new_curves = new_gold_to_long(tables["new_gold"])
+    print(f"[CAP] new_gold curves: {len(new_curves):,} rows", flush=True)
+    print("[CAP] Building black_book curves...", flush=True)
     black_curves = black_book_to_long(tables["black"], vehicle_type)
+    print(f"[CAP] black_book curves: {len(black_curves):,} rows", flush=True)
 
     used_mask = work["valuation_branch"] == "used_gold"
     if used_mask.any():
@@ -1213,6 +1248,21 @@ ALFA_EXTRACT_SOURCE_GLOB = "Alfa_Sales*.csv"
 
 LPS_EXTRACT_DEST_GLOB = "LPS Extract*.xlsx"
 
+# Client drops monthly extracts at the input bucket root; staging copies the latest
+# match into inputs/{month}/{alfa|lps}/ with the standard destination filename.
+ALFA_EXTRACT_ROOT_GLOBS = (
+    "Alfa Extract*.xlsx",
+    "Alfa Extract*.xls",
+    "Alfa_Sales*.csv",
+    "*Alfa*Extract*.xlsx",
+    "*Alfa*Extract*.csv",
+)
+LPS_EXTRACT_ROOT_GLOBS = (
+    "LPS Extract*.xlsx",
+    "LPS Extract*.xls",
+    "*LPS*Extract*.xlsx",
+)
+
 @dataclass
 class StageCopy:
     """One file copied or verified during staging."""
@@ -1291,6 +1341,43 @@ def _match_blob_name(
         return None
     return sorted(matches, key=lambda n: (len(os.path.basename(n)), n), reverse=True)[0]
 
+def _list_root_blob_names(client, bucket: str) -> list[str]:
+    """Object names at the bucket root only (no ``/`` in the path)."""
+    return [
+        blob.name
+        for blob in client.list_blobs(bucket)
+        if blob.name and "/" not in blob.name.rstrip("/")
+    ]
+
+def _match_latest_root_blob(
+    client,
+    bucket: str,
+    patterns: tuple[str, ...] | list[str],
+    reject_substr: str | None = None,
+) -> str | None:
+    """Pick the most recently updated root object matching any of ``patterns``."""
+    names = _list_root_blob_names(client, bucket)
+    reject = (reject_substr or "").lower()
+    patterns_lower = [p.lower() for p in patterns]
+    candidates: list[str] = []
+    for name in names:
+        basename = os.path.basename(name)
+        if reject and reject in basename.lower():
+            continue
+        if any(fnmatch.fnmatch(basename.lower(), pat) for pat in patterns_lower):
+            candidates.append(name)
+    if not candidates:
+        return None
+    if len(candidates) == 1:
+        return candidates[0]
+
+    def _blob_updated(name: str):
+        blob = client.bucket(bucket).blob(name)
+        blob.reload()
+        return blob.updated
+
+    return max(candidates, key=_blob_updated)
+
 def _blob_exists(client, bucket: str, blob_path: str) -> bool:
     return client.bucket(bucket).blob(blob_path.lstrip("/")).exists()
 
@@ -1325,6 +1412,53 @@ def csv_bytes_to_xlsx_bytes(csv_content: bytes) -> bytes:
         df.to_excel(writer, sheet_name="Sheet1", index=False)
     return buffer.getvalue()
 
+def stage_segment_extract_from_input_root(
+    client,
+    env: dict,
+    forecast_month: str,
+    label: str,
+    segment: str,
+    *,
+    input_bucket: str | None = None,
+) -> StageCopy:
+    """Copy the latest segment extract from the input bucket root into ``inputs/{month}/``."""
+    bucket = input_bucket or env["input_bucket"]
+    segment = segment.strip().lower()
+    if segment == cfg.ALFA:
+        patterns = ALFA_EXTRACT_ROOT_GLOBS
+        dest_name = f"Alfa Extract {label}.xlsx"
+    elif segment == cfg.LPS:
+        patterns = LPS_EXTRACT_ROOT_GLOBS
+        dest_name = f"LPS Extract {label}.xlsx"
+    else:
+        raise StageInputError(f"Unknown segment for extract staging: {segment}")
+
+    source_name = _match_latest_root_blob(client, bucket, patterns)
+    if source_name is None:
+        raise MissingInputFileError(
+            f"No {segment.upper()} extract at gs://{bucket}/ root "
+            f"(expected one of: {', '.join(patterns)})"
+        )
+
+    dest_path = f"{cfg.inputs_prefix(forecast_month, segment)}/{dest_name}"
+    source_blob = client.bucket(bucket).blob(source_name)
+    if source_name.lower().endswith(".csv"):
+        payload = csv_bytes_to_xlsx_bytes(source_blob.download_as_bytes())
+        content_type = (
+            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+        )
+        action = "converted"
+        _upload_bytes(client, bucket, dest_path, payload, content_type)
+    else:
+        _copy_blob(client, bucket, source_name, bucket, dest_path)
+        action = "copied"
+
+    return StageCopy(
+        source_uri=f"gs://{bucket}/{source_name}",
+        dest_uri=f"gs://{bucket}/{dest_path}",
+        action=action,
+    )
+
 def stage_alfa_extract(
     client,
     env: dict,
@@ -1334,7 +1468,11 @@ def stage_alfa_extract(
     alfa_extract_bucket: str | None = None,
     input_bucket: str | None = None,
 ) -> StageCopy:
-    """Copy ALFA CSV from upstream bucket and save as ``Alfa Extract*.xlsx``."""
+    """Copy ALFA CSV from upstream bucket and save as ``Alfa Extract*.xlsx``.
+
+    Legacy path when ALFA still lands in ``alfa_extract_bucket`` rather than the
+    input bucket root. Prefer ``stage_segment_extract_from_input_root``.
+    """
     source_bucket = alfa_extract_bucket or env["alfa_extract_bucket"]
     dest_bucket = input_bucket or env["input_bucket"]
     dest_prefix = cfg.inputs_prefix(forecast_month, cfg.ALFA)
@@ -1541,7 +1679,15 @@ def stage_monthly_inputs(
     skip_staging=False,
     preview=True,
 ):
-    """Airflow task: stage upstream ALFA + TCM files into the input bucket."""
+    """Airflow task: stage monthly inputs into the input bucket.
+
+    When staging is enabled (``copy_inputs: true``):
+      * Copy the **latest** ALFA + LPS extracts from the **input bucket root**
+        into ``inputs/{month}/{alfa|lps}/`` (standard filenames).
+      * Copy TCM workbooks from the upstream TCM bucket (unchanged).
+
+    When ``skip_staging`` is true, verify all required files already exist.
+    """
     if not forecast_month:
         raise StageInputError("forecast_month is required (e.g. 2026-09)")
 
@@ -1560,9 +1706,17 @@ def stage_monthly_inputs(
     if skip_staging:
         actions = verify_monthly_inputs_present(client, env, forecast_month)
     else:
-        actions.append(stage_alfa_extract(client, env, forecast_month, label))
+        actions.append(
+            stage_segment_extract_from_input_root(
+                client, env, forecast_month, label, cfg.ALFA
+            )
+        )
+        actions.append(
+            stage_segment_extract_from_input_root(
+                client, env, forecast_month, label, cfg.LPS
+            )
+        )
         actions.extend(stage_tcm_files(client, env, forecast_month, label))
-        actions.append(verify_lps_extract_present(client, env, forecast_month))
 
     summary = {
         "forecast_month": forecast_month,

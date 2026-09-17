@@ -5,13 +5,18 @@ from unittest.mock import MagicMock
 import pytest
 
 import include.residualforecast.gcp_config as cfg
+from datetime import datetime, timezone
+
 from include.residualforecast.operators.data_prep_operators import (
     StageCopy,
     _dest_tcm_name,
+    _list_root_blob_names,
     _match_blob_name,
+    _match_latest_root_blob,
     csv_bytes_to_xlsx_bytes,
     month_label,
     stage_monthly_inputs,
+    stage_segment_extract_from_input_root,
     verify_lps_extract_present,
     verify_monthly_inputs_present,
 )
@@ -73,6 +78,81 @@ def test_verify_monthly_inputs_present(monkeypatch):
     env = {"input_bucket": "input-bkt"}
     result = verify_monthly_inputs_present(client, env, "2026-09")
     assert len(result) == len(cfg.SEGMENTS) + 1
+
+
+def test_list_root_blob_names_excludes_nested_paths():
+    client = MagicMock()
+
+    def _blob(path):
+        blob = MagicMock()
+        blob.name = path
+        return blob
+
+    client.list_blobs.return_value = [
+        _blob("LPS Extract June 26.xlsx"),
+        _blob("residual-forecast/config/LPS Header.xlsx"),
+        _blob("nested/file.xlsx"),
+    ]
+    assert _list_root_blob_names(client, "input-bkt") == ["LPS Extract June 26.xlsx"]
+
+
+def test_match_latest_root_blob_picks_newest():
+    client = MagicMock()
+
+    def _list_blob(path):
+        blob = MagicMock()
+        blob.name = path
+        return blob
+
+    client.list_blobs.return_value = [
+        _list_blob("LPS Extract June 26.xlsx"),
+        _list_blob("LPS Extract July 26.xlsx"),
+    ]
+
+    def _blob(name):
+        blob = MagicMock()
+        if "June" in name:
+            blob.updated = datetime(2026, 6, 1, tzinfo=timezone.utc)
+        else:
+            blob.updated = datetime(2026, 7, 1, tzinfo=timezone.utc)
+        blob.reload = MagicMock()
+        return blob
+
+    client.bucket.return_value.blob.side_effect = _blob
+    match = _match_latest_root_blob(client, "input-bkt", ["LPS Extract*.xlsx"])
+    assert match == "LPS Extract July 26.xlsx"
+
+
+def test_stage_segment_extract_from_input_root_copies_lps(monkeypatch):
+    client = MagicMock()
+    source_blob = MagicMock()
+    source_blob.download_as_bytes.return_value = b"unused"
+    dest_blob = MagicMock()
+
+    def _blob(name):
+        if name.startswith("residual-forecast/"):
+            return dest_blob
+        return source_blob
+
+    client.bucket.return_value.blob.side_effect = _blob
+    monkeypatch.setattr(
+        "include.residualforecast.operators.data_prep_operators._match_latest_root_blob",
+        lambda *args, **kwargs: "LPS Extract September 26.xlsx",
+    )
+    copy_calls = []
+    monkeypatch.setattr(
+        "include.residualforecast.operators.data_prep_operators._copy_blob",
+        lambda *args: copy_calls.append(args),
+    )
+
+    env = {"input_bucket": "input-bkt"}
+    result = stage_segment_extract_from_input_root(
+        client, env, "2026-09", "September 26", cfg.LPS
+    )
+    assert result.action == "copied"
+    assert result.source_uri.endswith("LPS Extract September 26.xlsx")
+    assert "inputs/2026-09/lps/LPS Extract September 26.xlsx" in result.dest_uri
+    assert copy_calls[0][2] == "LPS Extract September 26.xlsx"
 
 
 def test_stage_monthly_inputs_skip_verifies_only(monkeypatch):

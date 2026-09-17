@@ -4,8 +4,9 @@ Runs on the 1st of each month at 09:00 UK time.
 Forecast month is the calendar month that just closed (previous month relative
 to the run date). CAP date is the 1st of that month.
 
-Step 0 (stage_inputs): copy ALFA CSV + TCM workbooks into the input bucket when
-``copy_inputs`` is true in ``residual_forecast_config``; otherwise verify inputs.
+Step 0 (stage_inputs): copy latest ALFA + LPS extracts from the input bucket root
+and TCM workbooks into ``inputs/{month}/`` when ``copy_inputs`` is true; otherwise
+verify inputs.
 Steps 1–6 run in-memory per segment; only the combined ALL Excel files are written.
 CAP files are read from prj-ml-cap-rv-uk-dev-artifacts/{cap_date}/.
 
@@ -44,7 +45,7 @@ def _stage_inputs_task(**context):
     skip_staging = not resolve_env_config().get("copy_inputs", False)
     if conf.get("forecast_month") or conf.get("month"):
         print(f"[stage_inputs] forecast_month override from DAG conf: {month}")
-    return stage_monthly_inputs(
+    stage_monthly_inputs(
         forecast_month=month,
         skip_staging=skip_staging,
         preview=True,
@@ -61,7 +62,7 @@ def _run_vehicle_forecast_task(vehicle_type, **context):
         print(f"[{vehicle_type}] forecast_month override from DAG conf: {month}", flush=True)
     if conf.get("cap_date"):
         print(f"[{vehicle_type}] cap_date override from DAG conf: {cap_date}", flush=True)
-    return run_vehicle_forecast(
+    run_vehicle_forecast(
         vehicle_type=vehicle_type,
         forecast_month=month,
         cap_date=cap_date,
@@ -83,6 +84,7 @@ def residual_forecast_dag():
         task_id="stage_inputs",
         python_callable=_stage_inputs_task,
         execution_timeout=timedelta(minutes=20),
+        do_xcom_push=False,
     )
     pv_forecast = PythonOperator(
         task_id="pv_forecast",
@@ -90,6 +92,7 @@ def residual_forecast_dag():
         op_kwargs={"vehicle_type": cfg.PV},
         execution_timeout=timedelta(minutes=45),
         executor_config=k8s_exec_config_resource_requirements_forecast_task,
+        do_xcom_push=False,
     )
     cv_forecast = PythonOperator(
         task_id="cv_forecast",
@@ -97,6 +100,7 @@ def residual_forecast_dag():
         op_kwargs={"vehicle_type": cfg.CV},
         execution_timeout=timedelta(minutes=45),
         executor_config=k8s_exec_config_resource_requirements_forecast_task,
+        do_xcom_push=False,
     )
 
     stage_inputs >> [pv_forecast, cv_forecast]

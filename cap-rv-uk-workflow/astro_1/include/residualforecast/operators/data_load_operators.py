@@ -236,7 +236,7 @@ def _run_segment_pipeline(
         forecast_month=forecast_month,
     )
     print(
-        f"[{vehicle_type}/{segment}] Joined portfolio: {joined['summary']['rows']} rows",
+        f"[{vehicle_type}/{segment}] Joined portfolio: {joined['summary']['joined_rows']} rows",
         flush=True,
     )
     if cap_products is None and cap_reader is None:
@@ -246,12 +246,19 @@ def _run_segment_pipeline(
             cap_date=cap_date,
             gcp_project=paths["gcp_project"],
         )
+    print(f"[{vehicle_type}/{segment}] Attaching CAP valuation...", flush=True)
     valued = attach_cap_valuation(
         joined["portfolio"],
         vehicle_type,
         cap_reader=cap_reader,
         cap_products=cap_products,
     )
+    print(
+        f"[{vehicle_type}/{segment}] CAP valuation complete: "
+        f"{valued['summary'].get('forecast_populated_pct', 0)}% ForecastValue populated",
+        flush=True,
+    )
+    print(f"[{vehicle_type}/{segment}] Applying forecast P/L...", flush=True)
     portfolio = apply_forecast_pl(valued["portfolio"], inputs["forecast_params"])
     print(
         f"[{vehicle_type}/{segment}] Forecast complete: {len(portfolio)} rows",
@@ -380,10 +387,11 @@ def write_combined_report(
         write_info["gcs_uri"] = f"gs://{bucket}/{blob_path}"
         write_info["local_path"] = None
 
+    # Do not include the combined DataFrame in the return value — Airflow tasks
+    # would serialize it into XCom (large memory / DB pressure). Output is GCS/local file.
     result = {
         "vehicle_type": vehicle_type,
         "forecast_month": forecast_month,
-        "accounts_all": combined,
         "write_summary": write_info,
         "summary": write_info,
         "paths": {
@@ -419,12 +427,13 @@ def run_vehicle_forecast(
     if not cap_date:
         cap_date = cfg.cap_date_from_month(forecast_month)
 
-    return write_combined_report(
+    result = write_combined_report(
         vehicle_type=vehicle_type,
         forecast_month=forecast_month,
         cap_date=cap_date,
         preview=preview,
     )
+    return result["write_summary"]
 
 
 # Back-compat alias for older imports/tests.

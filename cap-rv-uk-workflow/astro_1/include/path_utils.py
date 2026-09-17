@@ -42,13 +42,17 @@ def _blocked_part(part: str) -> bool:
     return False
 
 
-def safe_join(base_dir, *parts):
-    """Join *parts under base_dir and confirm the result stays inside it."""
-    base = os.path.abspath(base_dir)
+def _assert_parts_safe(*parts):
     if any(_blocked_part(str(part)) for part in parts):
         raise PathTraversalError(
-            f"Path traversal blocked: {os.path.join(*parts)!r} under {base_dir!r}"
+            f"Path traversal blocked: {os.path.join(*parts)!r}"
         )
+
+
+def safe_join(base_dir, *parts):
+    """Join *parts under base_dir and confirm the result stays inside it."""
+    _assert_parts_safe(*parts)
+    base = os.path.abspath(base_dir)
     resolved = os.path.abspath(os.path.join(base, *parts))
     if not (resolved == base or resolved.startswith(base + os.sep)):
         raise PathTraversalError(
@@ -58,25 +62,53 @@ def safe_join(base_dir, *parts):
 
 
 def safe_open(base_dir, *parts, mode="r", **kwargs):
-    """Open a file resolved safely under base_dir."""
-    resolved = safe_join(base_dir, *parts)
+    """Open a file resolved safely under base_dir (CWE-22).
+
+    Path build + containment guard live in this function so the ``open`` sink
+    sits next to its guard for SAST taint analysis.
+    """
+    _assert_parts_safe(*parts)
+    base = os.path.abspath(base_dir)
+    resolved = os.path.abspath(os.path.join(base, *parts))
+    if not (resolved == base or resolved.startswith(base + os.sep)):
+        raise PathTraversalError(
+            f"Path traversal blocked: {os.path.join(*parts)!r} under {base_dir!r}"
+        )
     return open(resolved, mode, **kwargs)
 
 
 def safe_makedirs(base_dir, *parts):
     """Create a directory resolved safely under base_dir."""
-    resolved = safe_join(base_dir, *parts) if parts else safe_join(base_dir)
+    _assert_parts_safe(*parts)
+    base = os.path.abspath(base_dir)
+    resolved = os.path.abspath(os.path.join(base, *parts)) if parts else base
+    if not (resolved == base or resolved.startswith(base + os.sep)):
+        raise PathTraversalError(
+            f"Path traversal blocked: {os.path.join(*parts)!r} under {base_dir!r}"
+        )
     os.makedirs(resolved, exist_ok=True)
     return resolved
 
 
 def safe_listdir(base_dir, *parts):
     """List a directory resolved safely under base_dir."""
-    resolved = safe_join(base_dir, *parts) if parts else safe_join(base_dir)
+    _assert_parts_safe(*parts)
+    base = os.path.abspath(base_dir)
+    resolved = os.path.abspath(os.path.join(base, *parts)) if parts else base
+    if not (resolved == base or resolved.startswith(base + os.sep)):
+        raise PathTraversalError(
+            f"Path traversal blocked: {os.path.join(*parts)!r} under {base_dir!r}"
+        )
     return os.listdir(resolved)
 
 
 def safe_rmtree(base_dir, *parts, ignore_errors=False):
     """Recursively delete a directory resolved safely under base_dir."""
-    resolved = safe_join(base_dir, *parts)
+    _assert_parts_safe(*parts)
+    base = os.path.abspath(base_dir)
+    resolved = os.path.abspath(os.path.join(base, *parts))
+    if not (resolved == base or resolved.startswith(base + os.sep)):
+        raise PathTraversalError(
+            f"Path traversal blocked: {os.path.join(*parts)!r} under {base_dir!r}"
+        )
     shutil.rmtree(resolved, ignore_errors=ignore_errors)
