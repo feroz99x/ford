@@ -25,6 +25,8 @@ _DEFAULT_TCM_BUCKET = "1213-tcm-info-pv-cv"
 _DEFAULT_GCP_PROJECT = "ml-cap-rv-uk-i-d-400"
 _DEFAULT_COPY_INPUTS = False
 _DEFAULT_MIN_FORECAST_POPULATED_PCT = 100.0
+# Dev notification recipient — override via residual_forecast_config.email_to
+_DEFAULT_EMAIL_TO: list[str] = []
 
 # --- CAP products ---
 PRODUCT_CODE = {
@@ -148,6 +150,7 @@ def _dev_defaults():
         "gcp_project": _DEFAULT_GCP_PROJECT,
         "copy_inputs": _DEFAULT_COPY_INPUTS,
         "min_forecast_populated_pct": _DEFAULT_MIN_FORECAST_POPULATED_PCT,
+        "email_to": _DEFAULT_EMAIL_TO,
     }
 
 
@@ -170,6 +173,17 @@ def resolve_env_config():
                     config[key] = bool(value)
                 elif key == "min_forecast_populated_pct":
                     config[key] = float(value)
+                elif key == "email_to":
+                    if isinstance(value, str):
+                        config[key] = [
+                            item.strip()
+                            for item in value.split(",")
+                            if item.strip()
+                        ]
+                    elif isinstance(value, list):
+                        config[key] = [
+                            str(item).strip() for item in value if str(item).strip()
+                        ]
                 elif value:
                     config[key] = value
         except (TypeError, ValueError):
@@ -250,6 +264,15 @@ def min_forecast_populated_pct(env: dict | None = None) -> float:
     """Minimum % of rows that must have ForecastValue before write (default 100)."""
     env = env or resolve_env_config()
     return float(env.get("min_forecast_populated_pct", MIN_FORECAST_POPULATED_PCT))
+
+
+def email_recipients(env: dict | None = None) -> list[str]:
+    """Notification recipients from ``residual_forecast_config.email_to``."""
+    env = env or resolve_env_config()
+    recipients = env.get("email_to") or []
+    if isinstance(recipients, str):
+        return [item.strip() for item in recipients.split(",") if item.strip()]
+    return [str(item).strip() for item in recipients if str(item).strip()]
 
 
 # --- forecast parameters (shared by P/L and Excel export) ---

@@ -7,6 +7,7 @@ from include.residualforecast.gcp_config import (
     build_paths,
     cap_date_for_run,
     forecast_month_for_run,
+    email_recipients,
     min_forecast_populated_pct,
     resolve_env_config,
 )
@@ -96,6 +97,15 @@ def test_cap_date_for_run_conf_override():
 
 def test_min_forecast_populated_pct_default():
     assert min_forecast_populated_pct() == 100.0
+
+
+def test_email_recipients_from_env(monkeypatch):
+    monkeypatch.setattr(
+        cfg,
+        "resolve_env_config",
+        lambda: {"email_to": ["dev.user@ford.com"]},
+    )
+    assert email_recipients() == ["dev.user@ford.com"]
 
 
 def test_min_forecast_populated_pct_from_env(monkeypatch):

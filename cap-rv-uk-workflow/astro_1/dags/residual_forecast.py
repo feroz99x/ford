@@ -32,6 +32,13 @@ from include.residualforecast.gcp_config import (
 )
 from include.residualforecast.operators import run_vehicle_forecast
 from include.residualforecast.operators.data_prep_operators import stage_monthly_inputs
+from include.residualforecast.send_email_operator import send_completion_email
+from include.residualforecast.task_status import (
+    RF_FORECAST_ERROR,
+    RF_STAGE_ERROR,
+    push_failure,
+    push_success,
+)
 
 
 def _run_params(context):
@@ -42,18 +49,31 @@ def _run_params(context):
 
 
 def _stage_inputs_task(**context):
-    month, _, conf = _run_params(context)
+    ti = context["ti"]
+    month, cap_date, conf = _run_params(context)
     skip_staging = not resolve_env_config().get("copy_inputs", False)
     if conf.get("forecast_month") or conf.get("month"):
         print(f"[stage_inputs] forecast_month override from DAG conf: {month}")
-    stage_monthly_inputs(
-        forecast_month=month,
-        skip_staging=skip_staging,
-        preview=True,
-    )
+    try:
+        stage_monthly_inputs(
+            forecast_month=month,
+            skip_staging=skip_staging,
+            preview=True,
+        )
+        push_success(ti, forecast_month=month, cap_date=cap_date)
+    except Exception as exc:
+        push_failure(
+            ti,
+            task_id="stage_inputs",
+            error_code=RF_STAGE_ERROR,
+            exc=exc,
+        )
+        raise
 
 
 def _run_vehicle_forecast_task(vehicle_type, **context):
+    ti = context["ti"]
+    task_id = context["task"].task_id
     month, cap_date, conf = _run_params(context)
     print(
         f"[{vehicle_type}] Starting forecast (forecast_month={month}, cap_date={cap_date})",
@@ -63,12 +83,27 @@ def _run_vehicle_forecast_task(vehicle_type, **context):
         print(f"[{vehicle_type}] forecast_month override from DAG conf: {month}", flush=True)
     if conf.get("cap_date"):
         print(f"[{vehicle_type}] cap_date override from DAG conf: {cap_date}", flush=True)
-    run_vehicle_forecast(
-        vehicle_type=vehicle_type,
-        forecast_month=month,
-        cap_date=cap_date,
-        preview=True,
-    )
+    try:
+        write_summary = run_vehicle_forecast(
+            vehicle_type=vehicle_type,
+            forecast_month=month,
+            cap_date=cap_date,
+            preview=True,
+        )
+        push_success(
+            ti,
+            forecast_month=month,
+            cap_date=cap_date,
+            write_summary=write_summary,
+        )
+    except Exception as exc:
+        push_failure(
+            ti,
+            task_id=task_id,
+            error_code=RF_FORECAST_ERROR,
+            exc=exc,
+        )
+        raise
 
 
 @dag(
@@ -103,8 +138,15 @@ def residual_forecast_dag():
         executor_config=k8s_exec_config_resource_requirements_forecast_task,
         do_xcom_push=False,
     )
+    send_email = PythonOperator(
+        task_id="send_completion_email",
+        python_callable=send_completion_email,
+        trigger_rule="all_done",
+        execution_timeout=timedelta(minutes=2),
+        do_xcom_push=False,
+    )
 
-    stage_inputs >> [pv_forecast, cv_forecast]
+    stage_inputs >> [pv_forecast, cv_forecast] >> send_email
 
 
 residual_forecast_dag = residual_forecast_dag()

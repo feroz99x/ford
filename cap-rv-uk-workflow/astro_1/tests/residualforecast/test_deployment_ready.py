@@ -118,7 +118,12 @@ def test_dag_import_and_task_ids():
     dag = residual_forecast_dag
     assert dag.dag_id == "residual_forecast_dag"
     task_ids = {t.task_id for t in dag.tasks}
-    assert task_ids == {"stage_inputs", "pv_forecast", "cv_forecast"}
+    assert task_ids == {
+        "stage_inputs",
+        "pv_forecast",
+        "cv_forecast",
+        "send_completion_email",
+    }
 
 
 def test_full_local_pipeline_writes_two_outputs(tmp_path):

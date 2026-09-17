@@ -200,7 +200,7 @@ Sheet name: **`Accounts`**. CV ALL uses the ALFA/combined column layout; LPS CV-
 
 **Dev default:** `copy_inputs` is **off** — `stage_inputs` **verifies** config + monthly files exist (no copy). Set `"copy_inputs": true` in Airflow Variable `residual_forecast_config` to copy from ALFA/TCM upstream buckets.
 
-**Other variable keys:** `min_forecast_populated_pct` (default `100`). **Manual DAG conf:** `{"forecast_month": "2026-06"}` optional `cap_date`.
+**Other variable keys:** `min_forecast_populated_pct` (default `100`), `email_to` (notification recipients, e.g. `"you@ford.com"`). SMTP settings come from the shared secret Variable `astro-cap-rv-uk-workflow`. **Manual DAG conf:** `{"forecast_month": "2026-06"}` optional `cap_date`.
 
 ---
 
