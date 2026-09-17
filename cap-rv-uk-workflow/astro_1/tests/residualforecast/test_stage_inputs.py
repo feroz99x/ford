@@ -1,4 +1,4 @@
-"""Step-0 staging tests — upstream → input bucket."""
+"""Step-0 staging tests — input bucket root / upstream → output bucket."""
 
 from unittest.mock import MagicMock
 
@@ -60,7 +60,7 @@ def test_verify_lps_extract_present():
         "residual-forecast/inputs/2026-09/lps/LPS Extract September 26.xlsx"
     )
     client.list_blobs.return_value = [blob]
-    env = {"input_bucket": "input-bkt"}
+    env = {"input_bucket": "input-bkt", "output_bucket": "output-bkt"}
     result = verify_lps_extract_present(client, env, "2026-09")
     assert result.action == "verified"
     assert "LPS Extract" in result.dest_uri
@@ -69,13 +69,13 @@ def test_verify_lps_extract_present():
 def test_verify_monthly_inputs_present(monkeypatch):
     client = MagicMock()
     verified = [
-        StageCopy(None, "gs://input-bkt/residual-forecast/config/Forecast Parameters.xlsx", "verified"),
+        StageCopy(None, "gs://output-bkt/residual-forecast/config/Forecast Parameters.xlsx", "verified"),
     ]
     monkeypatch.setattr(
         "include.residualforecast.operators.data_prep_operators._verify_specs_in_prefix",
         lambda *args, **kwargs: verified,
     )
-    env = {"input_bucket": "input-bkt"}
+    env = {"input_bucket": "input-bkt", "output_bucket": "output-bkt"}
     result = verify_monthly_inputs_present(client, env, "2026-09")
     assert len(result) == len(cfg.SEGMENTS) + 1
 
@@ -145,19 +145,24 @@ def test_stage_segment_extract_from_input_root_copies_lps(monkeypatch):
         lambda *args: copy_calls.append(args),
     )
 
-    env = {"input_bucket": "input-bkt"}
+    env = {"input_bucket": "input-bkt", "output_bucket": "output-bkt"}
     result = stage_segment_extract_from_input_root(
         client, env, "2026-09", "September 26", cfg.LPS
     )
     assert result.action == "copied"
-    assert result.source_uri.endswith("LPS Extract September 26.xlsx")
-    assert "inputs/2026-09/lps/LPS Extract September 26.xlsx" in result.dest_uri
+    assert result.source_uri == "gs://input-bkt/LPS Extract September 26.xlsx"
+    assert result.dest_uri == (
+        "gs://output-bkt/residual-forecast/inputs/2026-09/lps/"
+        "LPS Extract September 26.xlsx"
+    )
+    assert copy_calls[0][1] == "input-bkt"
     assert copy_calls[0][2] == "LPS Extract September 26.xlsx"
+    assert copy_calls[0][3] == "output-bkt"
 
 
 def test_stage_monthly_inputs_skip_verifies_only(monkeypatch):
     verified = [
-        StageCopy(None, "gs://input-bkt/residual-forecast/inputs/2026-09/lps/LPS Extract September 26.xlsx", "verified"),
+        StageCopy(None, "gs://output-bkt/residual-forecast/inputs/2026-09/lps/LPS Extract September 26.xlsx", "verified"),
     ]
     monkeypatch.setattr(
         "include.residualforecast.operators.data_prep_operators._storage_client",

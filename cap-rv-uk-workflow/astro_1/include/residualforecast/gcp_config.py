@@ -184,6 +184,8 @@ def build_paths(forecast_month, segment, env=None):
     return {
         "input_bucket": env["input_bucket"],
         "output_bucket": env["output_bucket"],
+        # Config + monthly inputs are staged into and read from the output bucket.
+        "working_bucket": env["output_bucket"],
         "cap_bucket": env["cap_bucket"],
         "alfa_extract_bucket": env["alfa_extract_bucket"],
         "tcm_bucket": env["tcm_bucket"],

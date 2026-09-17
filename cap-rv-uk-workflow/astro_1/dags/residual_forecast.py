@@ -5,8 +5,9 @@ Forecast month is the calendar month that just closed (previous month relative
 to the run date). CAP date is the 1st of that month.
 
 Step 0 (stage_inputs): copy latest ALFA + LPS extracts from the input bucket root
-and TCM workbooks into ``inputs/{month}/`` when ``copy_inputs`` is true; otherwise
-verify inputs.
+and TCM workbooks into the output bucket ``inputs/{month}/`` when ``copy_inputs`` is
+true; otherwise verify inputs on the output bucket. Forecast reads config + inputs
+from the output bucket.
 Steps 1–6 run in-memory per segment; only the combined ALL Excel files are written.
 CAP files are read from prj-ml-cap-rv-uk-dev-artifacts/{cap_date}/.
 

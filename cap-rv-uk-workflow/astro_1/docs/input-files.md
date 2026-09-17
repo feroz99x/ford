@@ -15,8 +15,8 @@
 
 | Bucket role | Dev bucket name | Used for |
 |-------------|-----------------|----------|
-| **Input** | `prj-ml-cap-rv-uk-d-tg-rv-fr-inv-input` | Excel inputs + static config |
-| **Output** | `prj-ml-cap-rv-uk-d-tg-rv-fr-inv-output` | Analysed Accounts reports |
+| **Input (drop zone)** | `prj-ml-cap-rv-uk-d-tg-rv-fr-inv-input` | Extract team drops ALFA + LPS at **bucket root** only |
+| **Output (working + reports)** | `prj-ml-cap-rv-uk-d-tg-rv-fr-inv-output` | Staged config + inputs, forecast reads here, Analysed Accounts reports |
 | **CAP artifacts** | `prj-ml-cap-rv-uk-dev-artifacts` | Monthly CAP valuation CSVs (`{YYYY-MM}-01/{product_id}/`) |
 | **ALFA extract (upstream)** | `1360-alfa-sales` | Raw ALFA sales CSV |
 | **TCM (upstream)** | `1213-tcm-info-pv-cv` | Raw TCM Excel files |
@@ -27,11 +27,13 @@ Override via Airflow Variable `residual_forecast_config` (JSON).
 
 ---
 
-## 2. Input bucket layout
+## 2. Output bucket layout (forecast working area)
 
 All paths below are under:
 
-`gs://<input-bucket>/residual-forecast/`
+`gs://<output-bucket>/residual-forecast/`
+
+Extract team drops files at **`gs://<input-bucket>/`** root; Step 0 copies them here when `copy_inputs: true`.
 
 ```text
 residual-forecast/

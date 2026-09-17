@@ -417,11 +417,18 @@ def _fetch_specs_from_prefix(bucket, prefix, file_specs, project_id, client):
 
     return loaded, missing
 
+def _working_bucket(env: dict, *, override: str | None = None) -> str:
+    """Bucket used for config + monthly inputs (output bucket in prod)."""
+    if override:
+        return override
+    return env.get("output_bucket") or env["input_bucket"]
+
+
 def _fetch_raw_from_gcs(paths, file_specs, client=None):
     from google.cloud import storage
 
     client = client or storage.Client(project=paths["gcp_project"])
-    bucket = paths["input_bucket"]
+    bucket = paths.get("working_bucket") or paths["output_bucket"]
 
     static_specs = {k: v for k, v in file_specs.items() if k in cfg.STATIC_FILES}
     monthly_specs = {k: v for k, v in file_specs.items() if k not in cfg.STATIC_FILES}
@@ -492,9 +499,11 @@ def read_inputs(
         raise ResidualForecastError("forecast_month is required (e.g. 2026-07)")
 
     if input_bucket and gcp_project and static_prefix and input_prefix:
+        resolved_output = output_bucket or input_bucket
         paths = {
             "input_bucket": input_bucket,
-            "output_bucket": output_bucket or input_bucket,
+            "output_bucket": resolved_output,
+            "working_bucket": resolved_output,
             "cap_bucket": resolve_env_config().get("cap_bucket"),
             "gcp_project": gcp_project,
             "static_prefix": static_prefix.rstrip("/"),
@@ -521,7 +530,7 @@ def read_inputs(
         summary = result["summary"]
         print(
             f"[{segment}/{vehicle_type}] "
-            f"gs://{paths['input_bucket']}/{paths['input_prefix']}/ "
+            f"gs://{paths.get('working_bucket') or paths['output_bucket']}/{paths['input_prefix']}/ "
             f"extract={summary['extract_rows']}x{summary['extract_cols']} "
             f"tcm={summary['tcm_rows']}x{summary['tcm_cols']}"
         )
@@ -1420,9 +1429,11 @@ def stage_segment_extract_from_input_root(
     segment: str,
     *,
     input_bucket: str | None = None,
+    output_bucket: str | None = None,
 ) -> StageCopy:
-    """Copy the latest segment extract from the input bucket root into ``inputs/{month}/``."""
-    bucket = input_bucket or env["input_bucket"]
+    """Copy the latest segment extract from the input bucket root into the output bucket."""
+    source_bucket = input_bucket or env["input_bucket"]
+    dest_bucket = _working_bucket(env, override=output_bucket)
     segment = segment.strip().lower()
     if segment == cfg.ALFA:
         patterns = ALFA_EXTRACT_ROOT_GLOBS
@@ -1433,29 +1444,29 @@ def stage_segment_extract_from_input_root(
     else:
         raise StageInputError(f"Unknown segment for extract staging: {segment}")
 
-    source_name = _match_latest_root_blob(client, bucket, patterns)
+    source_name = _match_latest_root_blob(client, source_bucket, patterns)
     if source_name is None:
         raise MissingInputFileError(
-            f"No {segment.upper()} extract at gs://{bucket}/ root "
+            f"No {segment.upper()} extract at gs://{source_bucket}/ root "
             f"(expected one of: {', '.join(patterns)})"
         )
 
     dest_path = f"{cfg.inputs_prefix(forecast_month, segment)}/{dest_name}"
-    source_blob = client.bucket(bucket).blob(source_name)
+    source_blob = client.bucket(source_bucket).blob(source_name)
     if source_name.lower().endswith(".csv"):
         payload = csv_bytes_to_xlsx_bytes(source_blob.download_as_bytes())
         content_type = (
             "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
         )
         action = "converted"
-        _upload_bytes(client, bucket, dest_path, payload, content_type)
+        _upload_bytes(client, dest_bucket, dest_path, payload, content_type)
     else:
-        _copy_blob(client, bucket, source_name, bucket, dest_path)
+        _copy_blob(client, source_bucket, source_name, dest_bucket, dest_path)
         action = "copied"
 
     return StageCopy(
-        source_uri=f"gs://{bucket}/{source_name}",
-        dest_uri=f"gs://{bucket}/{dest_path}",
+        source_uri=f"gs://{source_bucket}/{source_name}",
+        dest_uri=f"gs://{dest_bucket}/{dest_path}",
         action=action,
     )
 
@@ -1474,7 +1485,7 @@ def stage_alfa_extract(
     input bucket root. Prefer ``stage_segment_extract_from_input_root``.
     """
     source_bucket = alfa_extract_bucket or env["alfa_extract_bucket"]
-    dest_bucket = input_bucket or env["input_bucket"]
+    dest_bucket = _working_bucket(env, override=input_bucket)
     dest_prefix = cfg.inputs_prefix(forecast_month, cfg.ALFA)
     dest_name = f"Alfa Extract {label}.xlsx"
     dest_path = f"{dest_prefix}/{dest_name}"
@@ -1514,11 +1525,11 @@ def stage_tcm_files(
     label: str,
     *,
     tcm_bucket: str | None = None,
-    input_bucket: str | None = None,
+    output_bucket: str | None = None,
 ) -> list[StageCopy]:
-    """Copy TCM workbooks from upstream bucket into alfa/ and lps/ input folders."""
+    """Copy TCM workbooks from upstream bucket into alfa/ and lps/ on the output bucket."""
     source_bucket = tcm_bucket or env["tcm_bucket"]
-    dest_bucket = input_bucket or env["input_bucket"]
+    dest_bucket = _working_bucket(env, override=output_bucket)
     names = _list_blob_names(client, source_bucket)
     copies: list[StageCopy] = []
 
@@ -1552,10 +1563,10 @@ def verify_lps_extract_present(
     env: dict,
     forecast_month: str,
     *,
-    input_bucket: str | None = None,
+    output_bucket: str | None = None,
 ) -> StageCopy:
-    """Confirm LPS Extract already exists in the input bucket (not copied here)."""
-    bucket = input_bucket or env["input_bucket"]
+    """Confirm LPS Extract already exists in the output bucket (not copied here)."""
+    bucket = _working_bucket(env, override=output_bucket)
     prefix = cfg.inputs_prefix(forecast_month, cfg.LPS)
     names = list_folder_blobs(client, bucket, prefix)
     match = match_blob_name(names, LPS_EXTRACT_DEST_GLOB)
@@ -1621,10 +1632,10 @@ def verify_monthly_inputs_present(
     env: dict,
     forecast_month: str,
     *,
-    input_bucket: str | None = None,
+    output_bucket: str | None = None,
 ) -> list[StageCopy]:
-    """Verify static config + all ALFA/LPS monthly inputs exist (no copy)."""
-    bucket = input_bucket or env["input_bucket"]
+    """Verify static config + all ALFA/LPS monthly inputs exist on the output bucket."""
+    bucket = _working_bucket(env, override=output_bucket)
     verified: list[StageCopy] = []
     verified.extend(
         _verify_specs_in_prefix(
@@ -1661,7 +1672,7 @@ def print_stage_preview(summary: dict):
     month = summary.get("forecast_month", "")
     print(
         f"[stage_inputs] {month} "
-        f"→ gs://{summary.get('input_bucket')}/"
+        f"→ gs://{summary.get('output_bucket')}/"
         f"{cfg.inputs_prefix(month, cfg.ALFA)}/"
     )
     for item in summary.get("files", []):
@@ -1673,20 +1684,22 @@ def print_stage_preview(summary: dict):
 def stage_monthly_inputs(
     forecast_month=None,
     input_bucket=None,
+    output_bucket=None,
     alfa_extract_bucket=None,
     tcm_bucket=None,
     gcp_project=None,
     skip_staging=False,
     preview=True,
 ):
-    """Airflow task: stage monthly inputs into the input bucket.
+    """Airflow task: stage monthly inputs into the output bucket.
 
     When staging is enabled (``copy_inputs: true``):
       * Copy the **latest** ALFA + LPS extracts from the **input bucket root**
-        into ``inputs/{month}/{alfa|lps}/`` (standard filenames).
-      * Copy TCM workbooks from the upstream TCM bucket (unchanged).
+        into ``output/residual-forecast/inputs/{month}/{alfa|lps}/``.
+      * Copy TCM workbooks from the upstream TCM bucket into the same tree.
 
-    When ``skip_staging`` is true, verify all required files already exist.
+    When ``skip_staging`` is true, verify all required files already exist
+    on the output bucket (no copy).
     """
     if not forecast_month:
         raise StageInputError("forecast_month is required (e.g. 2026-09)")
@@ -1694,6 +1707,8 @@ def stage_monthly_inputs(
     env = resolve_env_config()
     if input_bucket:
         env = {**env, "input_bucket": input_bucket}
+    if output_bucket:
+        env = {**env, "output_bucket": output_bucket}
     if alfa_extract_bucket:
         env = {**env, "alfa_extract_bucket": alfa_extract_bucket}
     if tcm_bucket:
@@ -1722,6 +1737,7 @@ def stage_monthly_inputs(
         "forecast_month": forecast_month,
         "month_label": label,
         "input_bucket": env["input_bucket"],
+        "output_bucket": env["output_bucket"],
         "skipped_copy": skip_staging,
         "verified_only": skip_staging,
         "files": [

@@ -45,6 +45,7 @@ def test_build_paths_uses_dev_defaults():
     paths = build_paths("2026-07", "alfa", env=resolve_env_config())
     assert paths["input_bucket"] == "prj-ml-cap-rv-uk-d-tg-rv-fr-inv-input"
     assert paths["output_bucket"] == "prj-ml-cap-rv-uk-d-tg-rv-fr-inv-output"
+    assert paths["working_bucket"] == paths["output_bucket"]
     assert paths["cap_bucket"] == "prj-ml-cap-rv-uk-dev-artifacts"
     assert paths["alfa_extract_bucket"] == "1360-alfa-sales"
     assert paths["tcm_bucket"] == "1213-tcm-info-pv-cv"
