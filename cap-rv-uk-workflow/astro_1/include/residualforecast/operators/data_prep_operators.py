@@ -398,7 +398,7 @@ def standardize_inputs(raw, vehicle_type):
         },
     }
 
-def _fetch_specs_from_prefix(bucket, prefix, file_specs, project_id, client):
+def _fetch_specs_from_prefix(bucket, prefix, file_specs, client):
     blob_names = list_folder_blobs(client, bucket, prefix)
     loaded = {}
     missing = []
@@ -443,7 +443,7 @@ def _fetch_raw_from_gcs(paths, file_specs, client=None):
         if not specs:
             continue
         part, part_missing = _fetch_specs_from_prefix(
-            bucket, prefix, specs, paths["gcp_project"], client
+            bucket, prefix, specs, client
         )
         loaded.update(part)
         for item in part_missing:

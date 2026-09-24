@@ -107,7 +107,6 @@ def join_portfolio_from_local(
     segment=None,
     forecast_month="2026-06",
     preview=True,
-    head=10,
 ):
     import include.residualforecast.gcp_config as cfg
     from include.residualforecast.operators.data_prep_operators import join_extract_tcm
@@ -138,7 +137,6 @@ def cap_valuation_from_local(
     segment=None,
     forecast_month="2026-06",
     preview=True,
-    head=10,
 ):
     from include.residualforecast.operators.data_prep_operators import attach_cap_valuation
 
@@ -165,7 +163,6 @@ def forecast_pipeline_from_local(
     segment=None,
     forecast_month="2026-06",
     preview=True,
-    head=10,
 ):
     import include.residualforecast.gcp_config as cfg
     from include.residualforecast.operators.data_prep_operators import apply_forecast_pl
@@ -195,7 +192,6 @@ def run_vehicle_forecast_local(
     output_root=None,
     forecast_month="2026-06",
     preview=True,
-    head=10,
 ):
     """Run LPS + ALFA pipelines in memory and write one combined ALL file locally."""
     import include.residualforecast.gcp_config as cfg
@@ -301,7 +297,6 @@ def read_inputs_from_local(
     segment=None,
     forecast_month="2026-06",
     preview=True,
-    head=10,
 ):
     import include.residualforecast.gcp_config as cfg
     from include.residualforecast.operators.data_prep_operators import standardize_inputs
