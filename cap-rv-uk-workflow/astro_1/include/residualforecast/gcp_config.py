@@ -154,40 +154,51 @@ def _dev_defaults():
     }
 
 
-def resolve_env_config():
-    config = _dev_defaults()
+def _parse_email_to(value) -> list[str]:
+    if isinstance(value, str):
+        return [item.strip() for item in value.split(",") if item.strip()]
+    if isinstance(value, list):
+        return [str(item).strip() for item in value if str(item).strip()]
+    return []
+
+
+def _apply_config_override(config: dict, key: str, value) -> None:
+    if key == "copy_inputs":
+        config[key] = bool(value)
+        return
+    if key == "min_forecast_populated_pct":
+        config[key] = float(value)
+        return
+    if key == "email_to":
+        config[key] = _parse_email_to(value)
+        return
+    if value:
+        config[key] = value
+
+
+def _load_variable_overrides(variable_name: str) -> dict | None:
     try:
         from airflow.sdk import Variable
 
-        raw = Variable.get(VARIABLE_NAME, default=None)
+        raw = Variable.get(variable_name, default=None)
     except Exception:
-        raw = None
-    if raw:
-        try:
-            data = json.loads(raw) if isinstance(raw, str) else dict(raw)
-            for key in config:
-                if key not in data:
-                    continue
-                value = data[key]
-                if key == "copy_inputs":
-                    config[key] = bool(value)
-                elif key == "min_forecast_populated_pct":
-                    config[key] = float(value)
-                elif key == "email_to":
-                    if isinstance(value, str):
-                        config[key] = [
-                            item.strip()
-                            for item in value.split(",")
-                            if item.strip()
-                        ]
-                    elif isinstance(value, list):
-                        config[key] = [
-                            str(item).strip() for item in value if str(item).strip()
-                        ]
-                elif value:
-                    config[key] = value
-        except (TypeError, ValueError):
-            pass
+        return None
+    if not raw:
+        return None
+    try:
+        return json.loads(raw) if isinstance(raw, str) else dict(raw)
+    except (TypeError, ValueError):
+        return None
+
+
+def resolve_env_config():
+    config = _dev_defaults()
+    overrides = _load_variable_overrides(VARIABLE_NAME)
+    if not overrides:
+        return config
+    for key in config:
+        if key in overrides:
+            _apply_config_override(config, key, overrides[key])
     return config
 
 

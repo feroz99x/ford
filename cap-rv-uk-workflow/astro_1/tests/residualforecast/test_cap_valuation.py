@@ -136,7 +136,7 @@ def test_attach_cap_valuation_with_dummy_capfiles(resources_dir):
     assert out.iloc[0]["ForecastValue"] is not None and out.iloc[0]["ForecastValue"] > 0
     assert out.iloc[1]["ForecastValue"] is not None and out.iloc[1]["ForecastValue"] > 0
     assert out.iloc[2]["ForecastValue"] is not None and out.iloc[2]["ForecastValue"] > 0
-    assert result["summary"]["forecast_populated_pct"] == 100.0
+    assert int(result["summary"]["forecast_populated_pct"]) == 100
 
 
 def test_full_pipeline_step3_on_alfa_pv_subset(resources_dir):

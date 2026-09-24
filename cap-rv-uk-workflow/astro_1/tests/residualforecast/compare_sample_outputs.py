@@ -27,6 +27,72 @@ def read_accounts(path: Path) -> pd.DataFrame:
     return pd.read_excel(path, sheet_name=sheet, engine="openpyxl")
 
 
+def _norm_keys(series: pd.Series) -> set[int]:
+    nums = pd.to_numeric(series, errors="coerce").dropna().astype(int)
+    return set(nums.tolist())
+
+
+def _keyed(df: pd.DataFrame) -> pd.DataFrame:
+    out = df.copy()
+    out["_key"] = pd.to_numeric(out[KEY], errors="coerce").astype("Int64")
+    return out.dropna(subset=["_key"]).drop_duplicates("_key", keep="first").set_index("_key")
+
+
+def _print_status_counts(df: pd.DataFrame, label: str) -> None:
+    if "Status" not in df.columns:
+        return
+    counts = df["Status"].value_counts().head(4).to_dict()
+    print(f"  {label} Status:", counts)
+
+
+def _print_proposal_overlap(ref_set: set[int], our_set: set[int]) -> None:
+    only_ref = ref_set - our_set
+    only_our = our_set - ref_set
+    both = ref_set & our_set
+    print(
+        f"  proposals: ref={len(ref_set)} ours={len(our_set)} "
+        f"matched={len(both)} only_ref={len(only_ref)} only_ours={len(only_our)}"
+    )
+
+
+def _status_match_line(ref_values: pd.Series, our_values: pd.Series, n: int) -> str:
+    match = (ref_values.astype(str) == our_values.astype(str)).sum()
+    return f"    Status: {match}/{n} exact match"
+
+
+def _numeric_match_line(col: str, ref_values: pd.Series, our_values: pd.Series, n: int) -> str:
+    ref_num = pd.to_numeric(ref_values, errors="coerce")
+    our_num = pd.to_numeric(our_values, errors="coerce")
+    delta = (our_num - ref_num).abs()
+    within = (delta <= 0.01) | (delta.isna() & ref_num.isna())
+    max_diff = float(delta.max(skipna=True)) if delta.notna().any() else 0.0
+    return f"    {col}: {int(within.sum())}/{n} within 0.01 (max diff {max_diff:.4g})"
+
+
+def _metric_match_line(col: str, ref_m: pd.DataFrame, our_m: pd.DataFrame, both_keys: list[int]) -> str:
+    n = len(both_keys)
+    ref_values = ref_m.loc[both_keys, col]
+    our_values = our_m.loc[both_keys, col]
+    if col == "Status":
+        return _status_match_line(ref_values, our_values, n)
+    return _numeric_match_line(col, ref_values, our_values, n)
+
+
+def _print_metric_comparison(
+    ref: pd.DataFrame,
+    ours: pd.DataFrame,
+    ref_set: set[int],
+    our_set: set[int],
+) -> None:
+    ref_m = _keyed(ref)
+    our_m = _keyed(ours)
+    both_keys = sorted(ref_set & our_set)
+    common_cols = [c for c in METRICS if c in ref.columns and c in ours.columns]
+    print("  matched-row comparison:")
+    for col in common_cols:
+        print(_metric_match_line(col, ref_m, our_m, both_keys))
+
+
 def compare_keyed(name: str, ref_path: Path | None, our_path: Path) -> None:
     print(f"\n=== {name} ===")
     if not our_path.is_file():
@@ -38,8 +104,7 @@ def compare_keyed(name: str, ref_path: Path | None, our_path: Path) -> None:
 
     if ref_path is None:
         print("  no reference file in sample_files")
-        if "Status" in ours.columns:
-            print("  our Status:", ours["Status"].value_counts().head(5).to_dict())
+        _print_status_counts(ours, "our")
         return
 
     if not ref_path.is_file():
@@ -53,49 +118,12 @@ def compare_keyed(name: str, ref_path: Path | None, our_path: Path) -> None:
         print(f"  missing key column {KEY}")
         return
 
-    def norm_keys(series: pd.Series) -> set[int]:
-        nums = pd.to_numeric(series, errors="coerce").dropna().astype(int)
-        return set(nums.tolist())
-
-    ref_set, our_set = norm_keys(ref[KEY]), norm_keys(ours[KEY])
-    only_ref = ref_set - our_set
-    only_our = our_set - ref_set
-    both = ref_set & our_set
-    print(
-        f"  proposals: ref={len(ref_set)} ours={len(our_set)} "
-        f"matched={len(both)} only_ref={len(only_ref)} only_ours={len(only_our)}"
-    )
-
-    if "Status" in ref.columns:
-        print("  ref Status:", ref["Status"].value_counts().head(4).to_dict())
-    if "Status" in ours.columns:
-        print("  our Status:", ours["Status"].value_counts().head(4).to_dict())
-
-    def keyed(df: pd.DataFrame) -> pd.DataFrame:
-        out = df.copy()
-        out["_key"] = pd.to_numeric(out[KEY], errors="coerce").astype("Int64")
-        return out.dropna(subset=["_key"]).drop_duplicates("_key", keep="first").set_index("_key")
-
-    ref_m = keyed(ref)
-    our_m = keyed(ours)
-    both_keys = sorted(ref_set & our_set)
-
-    common_cols = [c for c in METRICS if c in ref.columns and c in ours.columns]
-    print("  matched-row comparison:")
-    for col in common_cols:
-        r = ref_m.loc[both_keys, col]
-        o = our_m.loc[both_keys, col]
-        n = len(both_keys)
-        if col == "Status":
-            match = (r.astype(str) == o.astype(str)).sum()
-            print(f"    {col}: {match}/{n} exact match")
-        else:
-            rn = pd.to_numeric(r, errors="coerce")
-            on = pd.to_numeric(o, errors="coerce")
-            delta = (on - rn).abs()
-            within = (delta <= 0.01) | (delta.isna() & rn.isna())
-            max_diff = float(delta.max(skipna=True)) if delta.notna().any() else 0.0
-            print(f"    {col}: {int(within.sum())}/{n} within 0.01 (max diff {max_diff:.4g})")
+    ref_set = _norm_keys(ref[KEY])
+    our_set = _norm_keys(ours[KEY])
+    _print_proposal_overlap(ref_set, our_set)
+    _print_status_counts(ref, "ref")
+    _print_status_counts(ours, "our")
+    _print_metric_comparison(ref, ours, ref_set, our_set)
 
 
 def main() -> None:

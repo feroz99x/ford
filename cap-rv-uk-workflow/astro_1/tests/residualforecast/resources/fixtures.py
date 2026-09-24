@@ -247,16 +247,19 @@ def build_expected(expected: Path, inputs: Path):
     shutil.rmtree(out_root, ignore_errors=True)
 
 
-def build_all(force: bool = False):
+def _resources_up_to_date() -> bool:
+    return (
+        manifest_path().is_file()
+        and inputs_dir().is_dir()
+        and bool(list(expected_dir().glob("*.xlsx")))
+    )
+
+
+def build_all(force: bool = False) -> Path:
     root = resources_root()
-    inputs = inputs_dir()
-    expected = expected_dir()
-
-    if not force and manifest_path().is_file() and inputs.is_dir() and list(expected.glob("*.xlsx")):
-        return root
-
-    build_inputs(inputs)
-    build_expected(expected, inputs)
+    if force or not _resources_up_to_date():
+        build_inputs(inputs_dir())
+        build_expected(expected_dir(), inputs_dir())
     return root
 
 
