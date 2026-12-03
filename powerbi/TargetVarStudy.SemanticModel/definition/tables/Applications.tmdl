@@ -1,0 +1,1124 @@
+table Applications
+	lineageTag: 2310ea02-d591-4e70-8a81-3cb9616188c3
+
+	column edw_offr_nb
+		dataType: int64
+		lineageTag: bf587f69-992f-4f07-981f-6e44564bfd21
+		summarizeBy: none
+		sourceColumn: edw_offr_nb
+
+		annotation SummarizationSetBy = Automatic
+
+	column offr_dt
+		dataType: dateTime
+		lineageTag: 9b7d66de-b790-4dd0-890d-5e43f5294c04
+		summarizeBy: none
+		sourceColumn: offr_dt
+		formatString: Short Date
+
+		annotation SummarizationSetBy = Automatic
+
+	column VINTAGE_OFFER
+		dataType: string
+		lineageTag: b7f10dd1-3432-43b9-b8ea-99d22ea02239
+		summarizeBy: none
+		sourceColumn: VINTAGE_OFFER
+
+		annotation SummarizationSetBy = Automatic
+
+	column SAMPLE
+		dataType: string
+		lineageTag: 842108e4-5df0-4591-bb26-a6a678603b30
+		summarizeBy: none
+		sourceColumn: SAMPLE
+
+		annotation SummarizationSetBy = Automatic
+
+	column SAMPLE_POP0
+		dataType: string
+		lineageTag: bc744642-711e-4685-a281-9b385e22517c
+		summarizeBy: none
+		sourceColumn: SAMPLE_POP0
+
+		annotation SummarizationSetBy = Automatic
+
+	column eca_aprv_in
+		dataType: string
+		lineageTag: 5ac85177-5776-42d4-95e6-f461eaa4e6b0
+		summarizeBy: none
+		sourceColumn: eca_aprv_in
+
+		annotation SummarizationSetBy = Automatic
+
+	column offr_sqnc_nb
+		dataType: int64
+		lineageTag: 870f371b-9e99-48bb-a736-819d10dcba2f
+		summarizeBy: none
+		sourceColumn: offr_sqnc_nb
+
+		annotation SummarizationSetBy = Automatic
+
+	column orig_branch_cd
+		dataType: string
+		lineageTag: cd24902e-7a56-4219-b6f7-c7303998bd14
+		summarizeBy: none
+		sourceColumn: orig_branch_cd
+
+		annotation SummarizationSetBy = Automatic
+
+	column offer_fin_am
+		dataType: double
+		lineageTag: 7e33db00-bc00-4222-a3e4-fdcf5b1996db
+		summarizeBy: none
+		sourceColumn: offer_fin_am
+
+		annotation SummarizationSetBy = Automatic
+
+	column offr_src_cd
+		dataType: int64
+		lineageTag: 7b667fde-6e7c-4435-aefa-2ca008a25772
+		summarizeBy: none
+		sourceColumn: offr_src_cd
+
+		annotation SummarizationSetBy = Automatic
+
+	column offer_new_used_cd
+		dataType: string
+		lineageTag: 5456ee31-4c76-42bd-918f-82ccd27eee27
+		summarizeBy: none
+		sourceColumn: offer_new_used_cd
+
+		annotation SummarizationSetBy = Automatic
+
+	column purc_dt
+		dataType: dateTime
+		lineageTag: 31f1041e-26d9-403c-b89f-40e68714741e
+		summarizeBy: none
+		sourceColumn: purc_dt
+		formatString: Short Date
+
+		annotation SummarizationSetBy = Automatic
+
+	column purchased
+		dataType: int64
+		lineageTag: 45bc5f62-8969-4e00-8648-7c38fb0bca6c
+		summarizeBy: none
+		sourceColumn: purchased
+
+		annotation SummarizationSetBy = Automatic
+
+	column VINTAGE_PURCHASE
+		dataType: string
+		lineageTag: a4c4bd5f-331d-4c7b-bda6-64cc2466d101
+		summarizeBy: none
+		sourceColumn: VINTAGE_PURCHASE
+
+		annotation SummarizationSetBy = Automatic
+
+	column offr_apr_pc
+		dataType: double
+		lineageTag: dc145836-d2b4-48d0-9e5a-bbbda1733acd
+		summarizeBy: none
+		sourceColumn: offr_apr_pc
+
+		annotation SummarizationSetBy = Automatic
+
+	column offer_vin
+		dataType: string
+		lineageTag: 26409880-bc51-4c87-960f-6e6b8bd8e9f8
+		summarizeBy: none
+		sourceColumn: offer_vin
+
+		annotation SummarizationSetBy = Automatic
+
+	column offer_whsl_am
+		dataType: double
+		lineageTag: aecf2194-29c0-43b6-80df-42d4ed4bed59
+		summarizeBy: none
+		sourceColumn: offer_whsl_am
+
+		annotation SummarizationSetBy = Automatic
+
+	column pmt_am
+		dataType: double
+		lineageTag: 25868dcd-9574-4aae-95f1-b39c69f3c1ef
+		summarizeBy: none
+		sourceColumn: pmt_am
+
+		annotation SummarizationSetBy = Automatic
+
+	column offer_prod_cd
+		dataType: int64
+		lineageTag: ca331512-7814-4924-81af-da51d42a01e3
+		summarizeBy: none
+		sourceColumn: offer_prod_cd
+
+		annotation SummarizationSetBy = Automatic
+
+	column offer_product_type
+		dataType: string
+		lineageTag: 2d8e38c8-85a2-449b-bbe5-07a7d4e23984
+		summarizeBy: none
+		sourceColumn: offer_product_type
+
+		annotation SummarizationSetBy = Automatic
+
+	column offer_source_category
+		dataType: string
+		lineageTag: f5a73a5a-8b61-49d1-8094-198addce109b
+		summarizeBy: none
+		sourceColumn: offer_source_category
+
+		annotation SummarizationSetBy = Automatic
+
+	column poffrdt
+		dataType: dateTime
+		lineageTag: 66dec2e2-addf-4254-b736-288e3c916d16
+		summarizeBy: none
+		sourceColumn: poffrdt
+		formatString: Short Date
+
+		annotation SummarizationSetBy = Automatic
+
+	column porigbr
+		dataType: string
+		lineageTag: d18e5c24-1c33-4261-9d78-8ca6c491ad59
+		summarizeBy: none
+		sourceColumn: porigbr
+
+		annotation SummarizationSetBy = Automatic
+
+	column poffrseq
+		dataType: int64
+		lineageTag: eff92459-63f5-4edc-890a-931a461e0e9f
+		summarizeBy: none
+		sourceColumn: poffrseq
+
+		annotation SummarizationSetBy = Automatic
+
+	column decis_sqnc_nb
+		dataType: int64
+		lineageTag: 40be85ee-5fd9-47d6-bfa5-8ff5848ab66d
+		summarizeBy: none
+		sourceColumn: decis_sqnc_nb
+
+		annotation SummarizationSetBy = Automatic
+
+	column pcobuscd
+		dataType: int64
+		lineageTag: 83bd4afb-057c-4d26-ae94-c9a61b076118
+		summarizeBy: none
+		sourceColumn: pcobuscd
+
+		annotation SummarizationSetBy = Automatic
+
+	column fin_label_cd
+		dataType: string
+		lineageTag: 34f2abb8-bcf0-430e-98ba-31ef90168683
+		summarizeBy: none
+		sourceColumn: fin_label_cd
+
+		annotation SummarizationSetBy = Automatic
+
+	column decis_cd
+		dataType: string
+		lineageTag: 55e2ff3b-f8b2-45be-8bd3-f638ac22d17a
+		summarizeBy: none
+		sourceColumn: decis_cd
+
+		annotation SummarizationSetBy = Automatic
+
+	column credit_decision
+		dataType: string
+		lineageTag: 6f4c114a-2eda-4546-a6f7-9962159b56b1
+		summarizeBy: none
+		sourceColumn: credit_decision
+
+		annotation SummarizationSetBy = Automatic
+
+	column decis_new_used_cd
+		dataType: string
+		lineageTag: c381b3a4-8c8f-4e3c-a8b9-bfa904daadac
+		summarizeBy: none
+		sourceColumn: decis_new_used_cd
+
+		annotation SummarizationSetBy = Automatic
+
+	column decis_newused_ind
+		dataType: string
+		lineageTag: 2ab49c1b-8cb8-4e2b-8393-32c181503640
+		summarizeBy: none
+		sourceColumn: decis_newused_ind
+
+		annotation SummarizationSetBy = Automatic
+
+	column veh_mdl_yr
+		dataType: int64
+		lineageTag: d84b0e0c-75cd-487b-a2aa-9423db62e8f2
+		summarizeBy: none
+		sourceColumn: veh_mdl_yr
+
+		annotation SummarizationSetBy = Automatic
+
+	column decis_vehage
+		dataType: int64
+		lineageTag: d28cb1a6-7427-439c-bf70-2ea97e3d202e
+		summarizeBy: none
+		sourceColumn: decis_vehage
+
+		annotation SummarizationSetBy = Automatic
+
+	column decis_vagegrp
+		dataType: string
+		lineageTag: 32e004ea-d270-4953-9048-b7770fe40122
+		summarizeBy: none
+		sourceColumn: decis_vagegrp
+
+		annotation SummarizationSetBy = Automatic
+
+	column fico
+		dataType: int64
+		lineageTag: 96b3206b-6ac2-45f8-8c9f-48938bdd41ae
+		summarizeBy: none
+		sourceColumn: fico
+
+		annotation SummarizationSetBy = Automatic
+
+	column ficosegment
+		dataType: string
+		lineageTag: c1110334-ea55-47a8-bd5d-8a5e6e88d1e9
+		summarizeBy: none
+		sourceColumn: ficosegment
+
+		annotation SummarizationSetBy = Automatic
+
+	column FICOscore
+		dataType: int64
+		lineageTag: 74137234-1f0f-4173-a605-50862e372408
+		summarizeBy: none
+		sourceColumn: FICOscore
+
+		annotation SummarizationSetBy = Automatic
+
+	column NoHit
+		dataType: int64
+		lineageTag: 918b7b2b-f2fc-43b5-85dd-e6bc0e11f711
+		summarizeBy: none
+		sourceColumn: NoHit
+
+		annotation SummarizationSetBy = Automatic
+
+	column decis_term
+		dataType: int64
+		lineageTag: ddb8e167-0dea-436d-b17c-ba5bfed3e634
+		summarizeBy: none
+		sourceColumn: decis_term
+
+		annotation SummarizationSetBy = Automatic
+
+	column decis_termgrp
+		dataType: int64
+		lineageTag: 41668283-c875-4e08-9ee8-cf4fa0d0ff7d
+		summarizeBy: none
+		sourceColumn: decis_termgrp
+
+		annotation SummarizationSetBy = Automatic
+
+	column decis_monthly_payment
+		dataType: double
+		lineageTag: 366c572a-f2c4-4651-91f8-2336a6f0e4ba
+		summarizeBy: none
+		sourceColumn: decis_monthly_payment
+
+		annotation SummarizationSetBy = Automatic
+
+	column offer_pop
+		dataType: double
+		lineageTag: dcee2b3f-8922-439f-bae8-3b1da2f49a4b
+		summarizeBy: none
+		sourceColumn: offer_pop
+
+		annotation SummarizationSetBy = Automatic
+
+	column offer_tier
+		dataType: int64
+		lineageTag: 8af642e8-6cdf-4a3b-b6d9-f302c76502bf
+		summarizeBy: none
+		sourceColumn: offer_tier
+
+		annotation SummarizationSetBy = Automatic
+
+	column decis_pop
+		dataType: double
+		lineageTag: eb76a249-857e-4aaf-8f98-a90cd8e661bb
+		summarizeBy: none
+		sourceColumn: decis_pop
+
+		annotation SummarizationSetBy = Automatic
+
+	column decis_tier
+		dataType: int64
+		lineageTag: c582718c-dfb2-4272-8ba9-895110d36bd5
+		summarizeBy: none
+		sourceColumn: decis_tier
+
+		annotation SummarizationSetBy = Automatic
+
+	column decis_amtfin
+		dataType: double
+		lineageTag: f51b14fa-421c-425c-badb-dec0c5b400ad
+		summarizeBy: none
+		sourceColumn: decis_amtfin
+
+		annotation SummarizationSetBy = Automatic
+
+	column edw_applcnt_nb
+		dataType: int64
+		lineageTag: 329c4be0-5d6b-4f9d-880c-9f2b96bf354a
+		summarizeBy: none
+		sourceColumn: edw_applcnt_nb
+
+		annotation SummarizationSetBy = Automatic
+
+	column applcnt_type_cd
+		dataType: int64
+		lineageTag: d28cb38e-b0b3-4270-9649-8d8d4982eaec
+		summarizeBy: none
+		sourceColumn: applcnt_type_cd
+
+		annotation SummarizationSetBy = Automatic
+
+	column cons_cmrcl_ind
+		dataType: string
+		lineageTag: 6c551b46-a67d-4ac9-a652-12bfdb1f8272
+		summarizeBy: none
+		sourceColumn: cons_cmrcl_ind
+
+		annotation SummarizationSetBy = Automatic
+
+	column applicant_age
+		dataType: int64
+		lineageTag: 552ebbd2-5217-4438-95c1-9e8c192dc9d0
+		summarizeBy: none
+		sourceColumn: applicant_age
+
+		annotation SummarizationSetBy = Automatic
+
+	column cntry_cd
+		dataType: string
+		lineageTag: 782ea4b5-6948-4476-9f76-5e1c9dca896b
+		summarizeBy: none
+		sourceColumn: cntry_cd
+
+		annotation SummarizationSetBy = Automatic
+
+	column approved
+		dataType: int64
+		lineageTag: d8105321-5d9b-429c-b971-c43871bc8baf
+		summarizeBy: none
+		sourceColumn: approved
+
+		annotation SummarizationSetBy = Automatic
+
+	column app_joint_indiv
+		dataType: string
+		lineageTag: 21f2ba0a-afb2-48a5-b9b0-3df53fc5f731
+		summarizeBy: none
+		sourceColumn: app_joint_indiv
+
+		annotation SummarizationSetBy = Automatic
+
+	column fico_scr_nb
+		dataType: int64
+		lineageTag: fdca806e-dcb6-4249-83e1-2f8ad8fbe1e4
+		summarizeBy: none
+		sourceColumn: fico_scr_nb
+
+		annotation SummarizationSetBy = Automatic
+
+	column cbyr_fico_scr_nb
+		dataType: int64
+		lineageTag: 6cbaf2ba-f861-4974-aa2b-bb18936135c9
+		summarizeBy: none
+		sourceColumn: cbyr_fico_scr_nb
+
+		annotation SummarizationSetBy = Automatic
+
+	column cntrct_mo_term_nb
+		dataType: int64
+		lineageTag: f9ad7561-80e7-40ce-9458-1429588f9621
+		summarizeBy: none
+		sourceColumn: cntrct_mo_term_nb
+
+		annotation SummarizationSetBy = Automatic
+
+	column advnc_pc
+		dataType: double
+		lineageTag: 79ca0308-c517-4d1e-907b-d542242f6c76
+		summarizeBy: none
+		sourceColumn: advnc_pc
+
+		annotation SummarizationSetBy = Automatic
+
+	column pmt_to_inc_pc
+		dataType: double
+		lineageTag: 065c223d-4535-4948-ba68-12b8799b06b7
+		summarizeBy: none
+		sourceColumn: pmt_to_inc_pc
+
+		annotation SummarizationSetBy = Automatic
+
+	column grs_mo_inc_am
+		dataType: double
+		lineageTag: 7d49614b-056b-4d6b-aaa3-1a006e4e817a
+		summarizeBy: none
+		sourceColumn: grs_mo_inc_am
+
+		annotation SummarizationSetBy = Automatic
+
+	column veh_mo_pmt_am
+		dataType: double
+		lineageTag: 598fe7a6-729b-440d-aa9c-96e71f00e7a9
+		summarizeBy: none
+		sourceColumn: veh_mo_pmt_am
+
+		annotation SummarizationSetBy = Automatic
+
+	column cop_in
+		dataType: string
+		lineageTag: 3347b945-e4a5-4912-94f7-0e0fde704642
+		summarizeBy: none
+		sourceColumn: cop_in
+
+		annotation SummarizationSetBy = Automatic
+
+	column veh_age_nb
+		dataType: int64
+		lineageTag: 329143fb-5cf3-4903-9ebc-52c3fb27354d
+		summarizeBy: none
+		sourceColumn: veh_age_nb
+
+		annotation SummarizationSetBy = Automatic
+
+	column tot_dpmt_am
+		dataType: double
+		lineageTag: 0281c719-7aad-41d9-9edb-8e0eab5aa598
+		summarizeBy: none
+		sourceColumn: tot_dpmt_am
+
+		annotation SummarizationSetBy = Automatic
+
+	column veh_price_am
+		dataType: double
+		lineageTag: 5b1bf26b-b017-4866-a730-aae9d76c479b
+		summarizeBy: none
+		sourceColumn: veh_price_am
+
+		annotation SummarizationSetBy = Automatic
+
+	column mfr_rbt1_am
+		dataType: double
+		lineageTag: 1b6f29d4-aac7-4cf9-95a3-4c569e191e45
+		summarizeBy: none
+		sourceColumn: mfr_rbt1_am
+
+		annotation SummarizationSetBy = Automatic
+
+	column vagegrp
+		dataType: string
+		lineageTag: b1daa9bf-e4f5-450a-948d-01b8a97aad51
+		summarizeBy: none
+		sourceColumn: vagegrp
+
+		annotation SummarizationSetBy = Automatic
+
+	column cmmrcl_usage_in
+		dataType: string
+		lineageTag: 7a44d3eb-1fd9-4659-b696-00551192f027
+		summarizeBy: none
+		sourceColumn: cmmrcl_usage_in
+
+		annotation SummarizationSetBy = Automatic
+
+	column log_pmt_to_inc_tatt_pc
+		dataType: double
+		lineageTag: fe437c30-32c9-4da7-9bc4-1c43e28baa9e
+		summarizeBy: none
+		sourceColumn: log_pmt_to_inc_tatt_pc
+
+		annotation SummarizationSetBy = Automatic
+
+	column log_net_advnc_tatt_pc
+		dataType: double
+		lineageTag: f2b16b39-0853-46b3-a8e0-34b7127d1370
+		summarizeBy: none
+		sourceColumn: log_net_advnc_tatt_pc
+
+		annotation SummarizationSetBy = Automatic
+
+	column log_advnc_pc
+		dataType: double
+		lineageTag: 39330de0-247c-49b3-b5ad-2d8b84d498b7
+		summarizeBy: none
+		sourceColumn: log_advnc_pc
+
+		annotation SummarizationSetBy = Automatic
+
+	column edw_acct_nb
+		dataType: int64
+		lineageTag: c2993681-1272-4479-895f-3f4045176a55
+		summarizeBy: none
+		sourceColumn: edw_acct_nb
+
+		annotation SummarizationSetBy = Automatic
+
+	column cust_acct_nb
+		dataType: int64
+		lineageTag: 8767d46f-24b3-44b8-966e-33b2d6ffa715
+		summarizeBy: none
+		sourceColumn: cust_acct_nb
+
+		annotation SummarizationSetBy = Automatic
+
+	column cash_dpmt_am
+		dataType: double
+		lineageTag: 588dbfe9-59b4-4be8-9cdf-5e8065319a80
+		summarizeBy: none
+		sourceColumn: cash_dpmt_am
+
+		annotation SummarizationSetBy = Automatic
+
+	column prod_cd
+		dataType: int64
+		lineageTag: 6847bb3e-5934-4963-adf7-213e22e6c2fa
+		summarizeBy: none
+		sourceColumn: prod_cd
+
+		annotation SummarizationSetBy = Automatic
+
+	column product_type
+		dataType: string
+		lineageTag: af9cfc9d-a914-4d43-8164-f92e44faf3d6
+		summarizeBy: none
+		sourceColumn: product_type
+
+		annotation SummarizationSetBy = Automatic
+
+	column acct_stat_cd
+		dataType: int64
+		lineageTag: aa23af19-b4bc-452d-8f0d-f8b5bd9bce6f
+		summarizeBy: none
+		sourceColumn: acct_stat_cd
+
+		annotation SummarizationSetBy = Automatic
+
+	column fcorig_pmtschdl_am
+		dataType: double
+		lineageTag: 46ce748c-2100-45af-a69c-da6fe9270430
+		summarizeBy: none
+		sourceColumn: fcorig_pmtschdl_am
+
+		annotation SummarizationSetBy = Automatic
+
+	column trdin_whsl_nb_am
+		dataType: double
+		lineageTag: 60caa672-550d-4c25-a87b-3c36afcc1573
+		summarizeBy: none
+		sourceColumn: trdin_whsl_nb_am
+
+		annotation SummarizationSetBy = Automatic
+
+	column net_trdin_am
+		dataType: double
+		lineageTag: 8275be1d-3510-4046-b037-231cfd256351
+		summarizeBy: none
+		sourceColumn: net_trdin_am
+
+		annotation SummarizationSetBy = Automatic
+
+	column whsl_nb_am
+		dataType: double
+		lineageTag: ff5aa7b2-6179-48e9-89b9-364b66ab69c3
+		summarizeBy: none
+		sourceColumn: whsl_nb_am
+
+		annotation SummarizationSetBy = Automatic
+
+	column dlr_rbt_am
+		dataType: double
+		lineageTag: 3fceb9f8-90ba-4e36-8b41-b5ac6fe0d618
+		summarizeBy: none
+		sourceColumn: dlr_rbt_am
+
+		annotation SummarizationSetBy = Automatic
+
+	column mfr_rbt_am
+		dataType: double
+		lineageTag: 10c33677-efc5-4f46-8be4-c3ab4acc1857
+		summarizeBy: none
+		sourceColumn: mfr_rbt_am
+
+		annotation SummarizationSetBy = Automatic
+
+	column cancel_ind
+		dataType: string
+		lineageTag: d18e46b2-3ef4-4378-bbd4-23915bdd3d85
+		summarizeBy: none
+		sourceColumn: cancel_ind
+
+		annotation SummarizationSetBy = Automatic
+
+	column orig_mo_term_nb
+		dataType: int64
+		lineageTag: bf0ea980-50af-4ea3-a85d-24563416309d
+		summarizeBy: none
+		sourceColumn: orig_mo_term_nb
+
+		annotation SummarizationSetBy = Automatic
+
+	column termgrp
+		dataType: int64
+		lineageTag: 2ad05c69-b579-4d30-bcaf-bdcb4c6fe3d9
+		summarizeBy: none
+		sourceColumn: termgrp
+
+		annotation SummarizationSetBy = Automatic
+
+	column cntrct_apr_pc
+		dataType: double
+		lineageTag: bfcf1ac0-934d-45c9-8683-fc7632da5223
+		summarizeBy: none
+		sourceColumn: cntrct_apr_pc
+
+		annotation SummarizationSetBy = Automatic
+
+	column disc_advpct
+		dataType: double
+		lineageTag: e227127d-6617-4938-9f54-99c8587f6739
+		summarizeBy: none
+		sourceColumn: disc_advpct
+
+		annotation SummarizationSetBy = Automatic
+
+	column disc_amtfin
+		dataType: double
+		lineageTag: 08a60966-895a-4fb1-886e-f2ba3b043a2c
+		summarizeBy: none
+		sourceColumn: disc_amtfin
+
+		annotation SummarizationSetBy = Automatic
+
+	column new_used_cd
+		dataType: string
+		lineageTag: cdf1bed3-309b-4121-bccd-942e158f5222
+		summarizeBy: none
+		sourceColumn: new_used_cd
+
+		annotation SummarizationSetBy = Automatic
+
+	column newused_ind
+		dataType: string
+		lineageTag: 69093373-969a-4ee1-895a-a658a825fd73
+		summarizeBy: none
+		sourceColumn: newused_ind
+
+		annotation SummarizationSetBy = Automatic
+
+	column subvened_flag
+		dataType: string
+		lineageTag: a126d41c-74b3-4264-967e-10ca9d7db812
+		summarizeBy: none
+		sourceColumn: subvened_flag
+
+		annotation SummarizationSetBy = Automatic
+
+	column contract_date
+		dataType: dateTime
+		lineageTag: 74ae8659-f266-47d1-9530-97fcee6373a8
+		summarizeBy: none
+		sourceColumn: contract_date
+		formatString: Short Date
+
+		annotation SummarizationSetBy = Automatic
+
+	column first31dq_date
+		dataType: dateTime
+		lineageTag: 54ea80a1-8828-49c5-b1e2-000608821bcf
+		summarizeBy: none
+		sourceColumn: first31dq_date
+		formatString: Short Date
+
+		annotation SummarizationSetBy = Automatic
+
+	column first61dq_date
+		dataType: dateTime
+		lineageTag: a7465a21-0455-40b5-bcc1-b044eaccb460
+		summarizeBy: none
+		sourceColumn: first61dq_date
+		formatString: Short Date
+
+		annotation SummarizationSetBy = Automatic
+
+	column first91dq_date
+		dataType: dateTime
+		lineageTag: 9cda964c-fa18-4ee9-9e3f-877a8c56c5b9
+		summarizeBy: none
+		sourceColumn: first91dq_date
+		formatString: Short Date
+
+		annotation SummarizationSetBy = Automatic
+
+	column months_to_first31dq
+		dataType: int64
+		lineageTag: 5dc4951f-5320-4cc3-a229-d78999c391fe
+		summarizeBy: none
+		sourceColumn: months_to_first31dq
+
+		annotation SummarizationSetBy = Automatic
+
+	column months_to_first61dq
+		dataType: int64
+		lineageTag: 94cf025b-548d-4f6e-b00d-3c5b5baf7a9e
+		summarizeBy: none
+		sourceColumn: months_to_first61dq
+
+		annotation SummarizationSetBy = Automatic
+
+	column months_to_first91dq
+		dataType: int64
+		lineageTag: 6387ec37-e125-41bb-ad7e-bd462a7890e8
+		summarizeBy: none
+		sourceColumn: months_to_first91dq
+
+		annotation SummarizationSetBy = Automatic
+
+	column chgoff_date
+		dataType: dateTime
+		lineageTag: 9cf567d2-0097-42ec-a30e-a143812f687a
+		summarizeBy: none
+		sourceColumn: chgoff_date
+		formatString: Short Date
+
+		annotation SummarizationSetBy = Automatic
+
+	column sum_chgoff_mtd
+		dataType: double
+		lineageTag: 31406b1a-f1ba-4c12-ac71-3b1932421eeb
+		summarizeBy: none
+		sourceColumn: sum_chgoff_mtd
+
+		annotation SummarizationSetBy = Automatic
+
+	column inact_date
+		dataType: dateTime
+		lineageTag: 6374df45-24d9-4403-850f-7e0b164ae501
+		summarizeBy: none
+		sourceColumn: inact_date
+		formatString: Short Date
+
+		annotation SummarizationSetBy = Automatic
+
+	column min_nonzero_balance
+		dataType: double
+		lineageTag: 565bf129-403c-4d70-9007-3be07d204820
+		summarizeBy: none
+		sourceColumn: min_nonzero_balance
+
+		annotation SummarizationSetBy = Automatic
+
+	column payments_made_amt
+		dataType: double
+		lineageTag: 25cf4d1e-3b6a-4788-95aa-195cb6fb99c2
+		summarizeBy: none
+		sourceColumn: payments_made_amt
+
+		annotation SummarizationSetBy = Automatic
+
+	column payments_made_count
+		dataType: int64
+		lineageTag: a39c4b1c-e3b1-46e9-b6fd-e5ead6c4ecab
+		summarizeBy: none
+		sourceColumn: payments_made_count
+
+		annotation SummarizationSetBy = Automatic
+
+	column int_pmnts_made_amt
+		dataType: double
+		lineageTag: 633f4045-8add-41d5-8fea-449a751c2f34
+		summarizeBy: none
+		sourceColumn: int_pmnts_made_amt
+
+		annotation SummarizationSetBy = Automatic
+
+	column payoff_date
+		dataType: dateTime
+		lineageTag: 82b08ac2-c093-440c-90c6-551718a5be54
+		summarizeBy: none
+		sourceColumn: payoff_date
+		formatString: Short Date
+
+		annotation SummarizationSetBy = Automatic
+
+	column TRMNT_dt
+		dataType: dateTime
+		lineageTag: b34108ee-bd09-40bc-8139-1369fc1b50d3
+		summarizeBy: none
+		sourceColumn: TRMNT_dt
+		formatString: Short Date
+
+		annotation SummarizationSetBy = Automatic
+
+	column cntrct_close_dt
+		dataType: dateTime
+		lineageTag: 8bf7fa62-8415-48cc-b9b8-583854fc5a5d
+		summarizeBy: none
+		sourceColumn: cntrct_close_dt
+		formatString: Short Date
+
+		annotation SummarizationSetBy = Automatic
+
+	column repo_dt
+		dataType: dateTime
+		lineageTag: 43d332a4-81e2-4d28-918b-8576f9b2f259
+		summarizeBy: none
+		sourceColumn: repo_dt
+		formatString: Short Date
+
+		annotation SummarizationSetBy = Automatic
+
+	column bnkrp_dt
+		dataType: dateTime
+		lineageTag: 0e1d7717-c20c-4663-9252-21cfcd305299
+		summarizeBy: none
+		sourceColumn: bnkrp_dt
+		formatString: Short Date
+
+		annotation SummarizationSetBy = Automatic
+
+	column pyoff_am
+		dataType: double
+		lineageTag: b14534eb-5177-4969-83f4-6ace6221c2fc
+		summarizeBy: none
+		sourceColumn: pyoff_am
+
+		annotation SummarizationSetBy = Automatic
+
+	column cr_loss_am
+		dataType: double
+		lineageTag: 8a9d8d19-8de5-4b09-8a18-c345b7dea044
+		summarizeBy: none
+		sourceColumn: cr_loss_am
+
+		annotation SummarizationSetBy = Automatic
+
+	column repo_prncp_bal_am
+		dataType: double
+		lineageTag: bbbdf635-a63a-401b-82f3-fe617947a02b
+		summarizeBy: none
+		sourceColumn: repo_prncp_bal_am
+
+		annotation SummarizationSetBy = Automatic
+
+	column repo_auct_am
+		dataType: double
+		lineageTag: 80e048c2-f5b6-4fb9-b3db-7bf56e1d0dec
+		summarizeBy: none
+		sourceColumn: repo_auct_am
+
+		annotation SummarizationSetBy = Automatic
+
+	column est_loss_am
+		dataType: double
+		lineageTag: 253ef75e-6093-44f1-a600-4d6f7a3ef2a2
+		summarizeBy: none
+		sourceColumn: est_loss_am
+
+		annotation SummarizationSetBy = Automatic
+
+	column repo_stat_cd
+		dataType: string
+		lineageTag: 9622f020-f0c1-49b3-b611-6f82192355ad
+		summarizeBy: none
+		sourceColumn: repo_stat_cd
+
+		annotation SummarizationSetBy = Automatic
+
+	column repo_type_cd
+		dataType: string
+		lineageTag: 63c8b2ae-92a8-44d6-a92f-748aa1017c24
+		summarizeBy: none
+		sourceColumn: repo_type_cd
+
+		annotation SummarizationSetBy = Automatic
+
+	column acct_type_cd
+		dataType: string
+		lineageTag: e2a7e6be-1bc0-481f-a76c-e61a0bea3a2e
+		summarizeBy: none
+		sourceColumn: acct_type_cd
+
+		annotation SummarizationSetBy = Automatic
+
+	column recvr_mthd_cd
+		dataType: string
+		lineageTag: 6041019c-f3c5-4927-853c-f5ed2d670c3e
+		summarizeBy: none
+		sourceColumn: recvr_mthd_cd
+
+		annotation SummarizationSetBy = Automatic
+
+	column chgoff_stat_cd
+		dataType: string
+		lineageTag: a45c6cb4-c904-4fb0-9b03-36bfa5a7f4c7
+		summarizeBy: none
+		sourceColumn: chgoff_stat_cd
+
+		annotation SummarizationSetBy = Automatic
+
+	column MonthsToRepo
+		dataType: int64
+		lineageTag: b1238431-1d17-4988-9816-3accb7abe6ad
+		summarizeBy: none
+		sourceColumn: MonthsToRepo
+
+		annotation SummarizationSetBy = Automatic
+
+	column effective_term
+		dataType: int64
+		lineageTag: e491b8e5-7699-4edb-aa57-9800f1728c24
+		summarizeBy: none
+		sourceColumn: effective_term
+
+		annotation SummarizationSetBy = Automatic
+
+	column MonthsToPayoff
+		dataType: int64
+		lineageTag: d8416a50-f890-4892-b232-f3c2b3ad6ed1
+		summarizeBy: none
+		sourceColumn: MonthsToPayoff
+
+		annotation SummarizationSetBy = Automatic
+
+	measure 'Application Count' = COUNTROWS(Applications)
+		formatString: #,0
+		displayFolder: Rates
+		lineageTag: 4884b2ce-fef6-4dc6-b4b7-176dd4e9c1c3
+
+	measure 'Booked Count' = CALCULATE(COUNTROWS(Applications), Applications[purchased] = 1)
+		formatString: #,0
+		displayFolder: Rates
+		lineageTag: 0293fc33-fd88-4717-957a-88da82a20eab
+
+	measure 'Approved Count' = CALCULATE(COUNTROWS(Applications), Applications[approved] = 1)
+		formatString: #,0
+		displayFolder: Rates
+		lineageTag: 5fb7f678-85bd-4fa2-be6b-e5282b5fa5a5
+
+	measure Approvals = CALCULATE(COUNTROWS(Applications), Applications[credit_decision] = "Approve")
+		formatString: #,0
+		displayFolder: Rates
+		lineageTag: 4e8c1a27-6b50-4d3e-9f11-7a2c6d8e1001
+
+	measure Purchases = CALCULATE(COUNTROWS(Applications), Applications[purchased] = 1)
+		formatString: #,0
+		displayFolder: Rates
+		lineageTag: 4e8c1a27-6b50-4d3e-9f11-7a2c6d8e1002
+
+	measure 'Approval Rate' = DIVIDE([Approvals], [Application Count])
+		formatString: 0.0%
+		displayFolder: Rates
+		lineageTag: b0f11585-ef29-4b8d-b7f2-fac3acc01496
+
+	measure 'Booked Rate' = DIVIDE([Booked Count], [Application Count])
+		formatString: 0.0%
+		displayFolder: Rates
+		lineageTag: 3d23269c-cb96-4740-8fcc-abedb8c6dbb1
+
+	measure 'Purchase Rate' = DIVIDE([Purchases], [Application Count])
+		formatString: 0.0%
+		displayFolder: Rates
+		lineageTag: 4e8c1a27-6b50-4d3e-9f11-7a2c6d8e1003
+
+	measure 'Purchase / Approval' = DIVIDE([Purchases], [Approvals])
+		formatString: 0.0%
+		displayFolder: Rates
+		lineageTag: 4e8c1a27-6b50-4d3e-9f11-7a2c6d8e1004
+
+	measure 'Reached 31 DPD' = CALCULATE([Booked Count], NOT ISBLANK(Applications[first31dq_date]))
+		formatString: #,0
+		lineageTag: 62173b9b-ff98-493e-a68a-ca05b3b8da89
+
+	measure 'Reached 61 DPD' = CALCULATE([Booked Count], NOT ISBLANK(Applications[first61dq_date]))
+		formatString: #,0
+		lineageTag: 28a7393e-6635-425e-a1c0-f52bb55c1e6c
+
+	measure 'Reached 91 DPD' = CALCULATE([Booked Count], NOT ISBLANK(Applications[first91dq_date]))
+		formatString: #,0
+		lineageTag: d114f961-75b7-4c18-876c-5266141d4817
+
+	measure 'Avg Months to 31 DPD' = AVERAGE(Applications[months_to_first31dq])
+		formatString: 0.0
+		lineageTag: e272f9bc-9639-4fab-a869-721809e35a9e
+
+	measure 'Amount Financed' = SUM(Applications[decis_amtfin])
+		formatString: $#,0
+		displayFolder: Physicals
+		lineageTag: 3f71731c-ee4f-4d36-a873-c738701df87a
+
+	measure 'Amt Financed' = CALCULATE(SUM(Applications[decis_amtfin]), Applications[purchased] = 1)
+		formatString: $#,0
+		displayFolder: Physicals
+		lineageTag: 4e8c1a27-6b50-4d3e-9f11-7a2c6d8e1005
+
+	measure 'Avg APR' = CALCULATE(AVERAGE(Applications[cntrct_apr_pc]), Applications[purchased] = 1)
+		formatString: 0.00%
+		displayFolder: Physicals
+		lineageTag: 4e8c1a27-6b50-4d3e-9f11-7a2c6d8e1006
+
+	measure '% Joint' = DIVIDE(CALCULATE(COUNTROWS(Applications), Applications[purchased] = 1, Applications[app_joint_indiv] = "Joint"), [Purchases])
+		formatString: 0.0%
+		displayFolder: Physicals
+		lineageTag: 4e8c1a27-6b50-4d3e-9f11-7a2c6d8e1007
+
+	measure 'Avg Cobuyer FICO' = CALCULATE(AVERAGE(Applications[cbyr_fico_scr_nb]), Applications[purchased] = 1, Applications[cbyr_fico_scr_nb] >= 300, Applications[cbyr_fico_scr_nb] <= 900)
+		formatString: #,0
+		displayFolder: Physicals
+		lineageTag: 4e8c1a27-6b50-4d3e-9f11-7a2c6d8e1008
+
+	measure '% Subvened' = DIVIDE(CALCULATE(COUNTROWS(Applications), Applications[purchased] = 1, Applications[subvened_flag] = "Yes"), [Purchases])
+		formatString: 0.0%
+		displayFolder: Physicals
+		lineageTag: 4e8c1a27-6b50-4d3e-9f11-7a2c6d8e1009
+
+	measure 'Avg Mfr Rebate' = CALCULATE(AVERAGE(Applications[mfr_rbt_am]), Applications[purchased] = 1)
+		formatString: $#,0
+		displayFolder: Physicals
+		lineageTag: 4e8c1a27-6b50-4d3e-9f11-7a2c6d8e1010
+
+	measure '31 DPD Rate' = DIVIDE([Reached 31 DPD], [Purchases])
+		formatString: 0.0%
+		displayFolder: 'Sample delinquency'
+		lineageTag: 4e8c1a27-6b50-4d3e-9f11-7a2c6d8e1011
+
+	measure '61 DPD Rate' = DIVIDE([Reached 61 DPD], [Purchases])
+		formatString: 0.0%
+		displayFolder: 'Sample delinquency'
+		lineageTag: 4e8c1a27-6b50-4d3e-9f11-7a2c6d8e1012
+
+	measure '91 DPD Rate' = DIVIDE([Reached 91 DPD], [Purchases])
+		formatString: 0.0%
+		displayFolder: 'Sample delinquency'
+		lineageTag: 4e8c1a27-6b50-4d3e-9f11-7a2c6d8e1013
+
+	partition Applications = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents("c:\\Users\\Hello\\projects\\ford_new\\sql\\output_data_pbi.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				    Promoted = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+				    Blanks = Table.ReplaceValue(Promoted, "", null, Replacer.ReplaceValue, {"edw_offr_nb", "offr_dt", "offr_sqnc_nb", "offer_fin_am", "offr_src_cd", "purc_dt", "purchased", "offr_apr_pc", "offer_whsl_am", "pmt_am", "offer_prod_cd", "poffrdt", "poffrseq", "decis_sqnc_nb", "pcobuscd", "veh_mdl_yr", "decis_vehage", "fico", "FICOscore", "NoHit", "decis_term", "decis_termgrp", "decis_monthly_payment", "offer_pop", "offer_tier", "decis_pop", "decis_tier", "decis_amtfin", "edw_applcnt_nb", "applcnt_type_cd", "applicant_age", "approved", "fico_scr_nb", "cbyr_fico_scr_nb", "cntrct_mo_term_nb", "advnc_pc", "pmt_to_inc_pc", "grs_mo_inc_am", "veh_mo_pmt_am", "veh_age_nb", "tot_dpmt_am", "veh_price_am", "mfr_rbt1_am", "log_pmt_to_inc_tatt_pc", "log_net_advnc_tatt_pc", "log_advnc_pc", "edw_acct_nb", "cust_acct_nb", "cash_dpmt_am", "prod_cd", "acct_stat_cd", "fcorig_pmtschdl_am", "trdin_whsl_nb_am", "net_trdin_am", "whsl_nb_am", "dlr_rbt_am", "mfr_rbt_am", "orig_mo_term_nb", "termgrp", "cntrct_apr_pc", "disc_advpct", "disc_amtfin", "contract_date", "first31dq_date", "first61dq_date", "first91dq_date", "months_to_first31dq", "months_to_first61dq", "months_to_first91dq", "chgoff_date", "sum_chgoff_mtd", "inact_date", "min_nonzero_balance", "payments_made_amt", "payments_made_count", "int_pmnts_made_amt", "payoff_date", "TRMNT_dt", "cntrct_close_dt", "repo_dt", "bnkrp_dt", "pyoff_am", "cr_loss_am", "repo_prncp_bal_am", "repo_auct_am", "est_loss_am", "MonthsToRepo", "effective_term", "MonthsToPayoff"}),
+				    Typed = Table.TransformColumnTypes(Blanks, {{"edw_offr_nb", Int64.Type}, {"offr_dt", type date}, {"offr_sqnc_nb", Int64.Type}, {"offer_fin_am", type number}, {"offr_src_cd", Int64.Type}, {"purc_dt", type date}, {"purchased", Int64.Type}, {"offr_apr_pc", type number}, {"offer_whsl_am", type number}, {"pmt_am", type number}, {"offer_prod_cd", Int64.Type}, {"poffrdt", type date}, {"poffrseq", Int64.Type}, {"decis_sqnc_nb", Int64.Type}, {"pcobuscd", Int64.Type}, {"veh_mdl_yr", Int64.Type}, {"decis_vehage", Int64.Type}, {"fico", Int64.Type}, {"FICOscore", Int64.Type}, {"NoHit", Int64.Type}, {"decis_term", Int64.Type}, {"decis_termgrp", Int64.Type}, {"decis_monthly_payment", type number}, {"offer_pop", type number}, {"offer_tier", Int64.Type}, {"decis_pop", type number}, {"decis_tier", Int64.Type}, {"decis_amtfin", type number}, {"edw_applcnt_nb", Int64.Type}, {"applcnt_type_cd", Int64.Type}, {"applicant_age", Int64.Type}, {"approved", Int64.Type}, {"fico_scr_nb", Int64.Type}, {"cbyr_fico_scr_nb", Int64.Type}, {"cntrct_mo_term_nb", Int64.Type}, {"advnc_pc", type number}, {"pmt_to_inc_pc", type number}, {"grs_mo_inc_am", type number}, {"veh_mo_pmt_am", type number}, {"veh_age_nb", Int64.Type}, {"tot_dpmt_am", type number}, {"veh_price_am", type number}, {"mfr_rbt1_am", type number}, {"log_pmt_to_inc_tatt_pc", type number}, {"log_net_advnc_tatt_pc", type number}, {"log_advnc_pc", type number}, {"edw_acct_nb", Int64.Type}, {"cust_acct_nb", Int64.Type}, {"cash_dpmt_am", type number}, {"prod_cd", Int64.Type}, {"acct_stat_cd", Int64.Type}, {"fcorig_pmtschdl_am", type number}, {"trdin_whsl_nb_am", type number}, {"net_trdin_am", type number}, {"whsl_nb_am", type number}, {"dlr_rbt_am", type number}, {"mfr_rbt_am", type number}, {"orig_mo_term_nb", Int64.Type}, {"termgrp", Int64.Type}, {"cntrct_apr_pc", type number}, {"disc_advpct", type number}, {"disc_amtfin", type number}, {"contract_date", type date}, {"first31dq_date", type date}, {"first61dq_date", type date}, {"first91dq_date", type date}, {"months_to_first31dq", Int64.Type}, {"months_to_first61dq", Int64.Type}, {"months_to_first91dq", Int64.Type}, {"chgoff_date", type date}, {"sum_chgoff_mtd", type number}, {"inact_date", type date}, {"min_nonzero_balance", type number}, {"payments_made_amt", type number}, {"payments_made_count", Int64.Type}, {"int_pmnts_made_amt", type number}, {"payoff_date", type date}, {"TRMNT_dt", type date}, {"cntrct_close_dt", type date}, {"repo_dt", type date}, {"bnkrp_dt", type date}, {"pyoff_am", type number}, {"cr_loss_am", type number}, {"repo_prncp_bal_am", type number}, {"repo_auct_am", type number}, {"est_loss_am", type number}, {"MonthsToRepo", Int64.Type}, {"effective_term", Int64.Type}, {"MonthsToPayoff", Int64.Type}}, "en-US")
+				in
+				    Typed
+
+	annotation PBI_ResultType = Table

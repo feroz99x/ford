@@ -1,0 +1,11 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "SemanticModel",
+    "displayName": "Target variable study"
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "aca32f6b-029b-4921-80b8-0c6c9eab255e"
+  }
+}

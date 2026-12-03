@@ -1,0 +1,11 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "Report",
+    "displayName": "Target variable study"
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "3c24ee4c-4655-49b7-95a4-eb2c4c07f915"
+  }
+}

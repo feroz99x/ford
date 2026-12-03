@@ -1,0 +1,85 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.7.0/schema.json",
+  "name": "d4000000000000000004",
+  "position": {
+    "x": 226,
+    "y": 72,
+    "width": 1358,
+    "height": 800,
+    "z": 3,
+    "tabOrder": 3
+  },
+  "visual": {
+    "visualType": "textbox",
+    "objects": {
+      "general": [
+        {
+          "properties": {
+            "paragraphs": [
+              {
+                "horizontalTextAlignment": "left",
+                "textRuns": [
+                  {
+                    "value": "Approval Rate = applications with credit decision Approve, divided by all applications in the filter. This is the underwriting decision. It does not use the SQL approved flag. That flag is also 1 when a non-approve was purchased. In this file that is 1 Condition contract, so the flag is 194 and the decision count is 193.\n\nPurchase Rate = applications with purchased = 1, divided by all applications. Purchased means the offer has a purchase date.\n\nPurchase / Approval = Purchases divided by Approvals. That is Purchase Rate divided by Approval Rate when both rates share the same application denominator. Read it as take-up: of the applications we approved, the share that funded. On this file, unfiltered, that is 147 / 193.\n\nPhysicals on the vintage table are purchased accounts only. Avg APR is the contract APR. Amt Financed is the sum of decis_amtfin. % Joint and % Subvened are shares of purchases. Avg Cobuyer FICO averages cobuyer scores from 300 through 900. Avg Mfr Rebate averages mfr_rbt_am.\n\nThis extract has one offer vintage, 202101, and 299 applications. The vintage charts stay a single point until the report is pointed at the full targetvar_pbi table.\n\nEarly DQ dates were filled so the page has a shape. They are not the collections extract. There is no default or loss curve until that feed is real.\n\nSubquery field: not on the table yet. Send the query and that column will be added to the vintage table as its own field.",
+                    "textStyle": {
+                      "fontFamily": "Segoe UI",
+                      "fontSize": "14px",
+                      "fontWeight": "normal",
+                      "color": "#1A1A1A"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "visualContainerObjects": {
+      "background": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "color": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#FFFFFF'"
+                    }
+                  }
+                }
+              }
+            },
+            "transparency": {
+              "expr": {
+                "Literal": {
+                  "Value": "0D"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}
