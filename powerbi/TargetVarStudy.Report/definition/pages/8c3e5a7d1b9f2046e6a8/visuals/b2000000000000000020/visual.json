@@ -130,6 +130,20 @@
               },
               "queryRef": "Applications.Purchase / Approval",
               "nativeQueryRef": "Purchase / Approval"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Applications"
+                    }
+                  },
+                  "Property": "% FTB"
+                }
+              },
+              "queryRef": "Applications.% FTB",
+              "nativeQueryRef": "% FTB"
             }
           ]
         }
