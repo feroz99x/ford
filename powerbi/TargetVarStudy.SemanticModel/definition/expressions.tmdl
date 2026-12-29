@@ -1,0 +1,24 @@
+expression 'Billing Project' = "ml-cap-rv-uk-i-d-400" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]
+	lineageTag: 7a1c4e20-6b51-4d11-9c01-a1b2c3d4e501
+	queryGroup: Parameters
+
+	annotation PBI_ResultType = Text
+
+expression 'Dataset Name' = "targetvar_pbi" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]
+	lineageTag: 7a1c4e20-6b51-4d11-9c01-a1b2c3d4e502
+	queryGroup: Parameters
+
+	annotation PBI_ResultType = Text
+
+expression 'Table Name' = "TargetVarStudy_Sample_AllApps" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]
+	lineageTag: 7a1c4e20-6b51-4d11-9c01-a1b2c3d4e503
+	queryGroup: Parameters
+
+	annotation PBI_ResultType = Text
+
+expression 'Excel Path' = "C:\\Users\\Hello\\projects\\ford\\sql\\`ml-cap-rv-uk-i-d-400.targetvar_pbi.TargetVarStudy_Sample_AllApps`.xlsx" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]
+	lineageTag: 7a1c4e20-6b51-4d11-9c01-a1b2c3d4e504
+	queryGroup: Parameters
+
+	annotation PBI_ResultType = Text
+

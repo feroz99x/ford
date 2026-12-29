@@ -1,0 +1,33 @@
+Source: sql/TargetVarStudy_Sample_AllApps.sql
+BigQuery names: database = project, schema = dataset.
+
+Databases (2)
+  ford-79452ee0d901173f33b139b6
+  ford-b116c2d6cd9b4cadec4482b8
+
+Schemas (5)
+  database                              schema
+  ford-79452ee0d901173f33b139b6         zedph1rv
+  ford-79452ee0d901173f33b139b6         zedph1rd
+  ford-79452ee0d901173f33b139b6         zgrp03rv
+  ford-b116c2d6cd9b4cadec4482b8         kshiel10_test
+  ford-b116c2d6cd9b4cadec4482b8         rahul_test
+
+Tables
+  database                              schema          table                              role
+  ford-b116c2d6cd9b4cadec4482b8         kshiel10_test   TargetVarStudy_Sample_AllApps     target, dropped and recreated
+  ford-79452ee0d901173f33b139b6         zedph1rv        zedv220_offering                  source
+  ford-79452ee0d901173f33b139b6         zedph1rv        zedv221_offering_term             source
+  ford-79452ee0d901173f33b139b6         zedph1rv        zedv224_decision                  source
+  ford-79452ee0d901173f33b139b6         zedph1rv        zedv222_applcnt                   source
+  ford-79452ee0d901173f33b139b6         zgrp03rv        zgrv455_orignt_scr_input1         source
+  ford-79452ee0d901173f33b139b6         zgrp03rv        zgrv456_orignt_scr_input2         source
+  ford-79452ee0d901173f33b139b6         zedph1rv        zedv227_pre_auto_loan             source
+  ford-79452ee0d901173f33b139b6         zedph1rd        zedt214_auto_loan                 source
+  ford-79452ee0d901173f33b139b6         zedph1rv        zedv228_pre_retail_acct           source
+  ford-79452ee0d901173f33b139b6         zedph1rv        zedv017_pre_vehicle               source
+  ford-79452ee0d901173f33b139b6         zedph1rv        zedv268_pre_acct_subvntn          source
+  ford-b116c2d6cd9b4cadec4482b8         rahul_test      zgrv500_coll_scoring_base_na      source
+  ford-79452ee0d901173f33b139b6         zedph1rv        zedv244_financial_history         source
+  ford-79452ee0d901173f33b139b6         zedph1rv        zedv243_loan_charac               source
+

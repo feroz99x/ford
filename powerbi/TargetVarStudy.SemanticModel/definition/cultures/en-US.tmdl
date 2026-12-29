@@ -1,0 +1,263 @@
+cultureInfo en-US
+
+	linguisticMetadata =
+			{
+			  "Version": "2.0.0",
+			  "Language": "en-US",
+			  "Entities": {
+			    "applications.vintage_offer": {
+			      "Definition": {
+			        "Binding": {
+			          "ConceptualEntity": "Applications",
+			          "ConceptualProperty": "VINTAGE_OFFER"
+			        }
+			      },
+			      "State": "Generated",
+			      "Terms": [
+			        {
+			          "Vintage": {
+			            "State": "Suggested",
+			            "Source": {
+			              "Type": "External",
+			              "Agent": "PowerBI.VisualColumnRename"
+			            },
+			            "Weight": 0.9
+			          }
+			        }
+			      ]
+			    },
+			    "applications.cntry_cd": {
+			      "Definition": {
+			        "Binding": {
+			          "ConceptualEntity": "Applications",
+			          "ConceptualProperty": "cntry_cd"
+			        }
+			      },
+			      "State": "Generated",
+			      "Terms": [
+			        {
+			          "Country": {
+			            "State": "Suggested",
+			            "Source": {
+			              "Type": "External",
+			              "Agent": "PowerBI.VisualColumnRename"
+			            },
+			            "Weight": 0.9
+			          }
+			        }
+			      ]
+			    },
+			    "applications.offer_product_type": {
+			      "Definition": {
+			        "Binding": {
+			          "ConceptualEntity": "Applications",
+			          "ConceptualProperty": "offer_product_type"
+			        }
+			      },
+			      "State": "Generated",
+			      "Terms": [
+			        {
+			          "Product": {
+			            "State": "Suggested",
+			            "Source": {
+			              "Type": "External",
+			              "Agent": "PowerBI.VisualColumnRename"
+			            },
+			            "Weight": 0.9
+			          }
+			        }
+			      ]
+			    },
+			    "applications.decis_newused_ind": {
+			      "Definition": {
+			        "Binding": {
+			          "ConceptualEntity": "Applications",
+			          "ConceptualProperty": "decis_newused_ind"
+			        }
+			      },
+			      "State": "Generated",
+			      "Terms": [
+			        {
+			          "New / Used": {
+			            "State": "Suggested",
+			            "Source": {
+			              "Type": "External",
+			              "Agent": "PowerBI.VisualColumnRename"
+			            },
+			            "Weight": 0.9
+			          }
+			        }
+			      ]
+			    },
+			    "applications.subvened_flag": {
+			      "Definition": {
+			        "Binding": {
+			          "ConceptualEntity": "Applications",
+			          "ConceptualProperty": "subvened_flag"
+			        }
+			      },
+			      "State": "Generated",
+			      "Terms": [
+			        {
+			          "Subvened": {
+			            "State": "Suggested",
+			            "Source": {
+			              "Type": "External",
+			              "Agent": "PowerBI.VisualColumnRename"
+			            },
+			            "Weight": 0.9
+			          }
+			        }
+			      ]
+			    },
+			    "applications.app_joint_indiv": {
+			      "Definition": {
+			        "Binding": {
+			          "ConceptualEntity": "Applications",
+			          "ConceptualProperty": "app_joint_indiv"
+			        }
+			      },
+			      "State": "Generated",
+			      "Terms": [
+			        {
+			          "Joint App": {
+			            "State": "Suggested",
+			            "Source": {
+			              "Type": "External",
+			              "Agent": "PowerBI.VisualColumnRename"
+			            },
+			            "Weight": 0.9
+			          }
+			        }
+			      ]
+			    },
+			    "applications.decis_termgrp": {
+			      "Definition": {
+			        "Binding": {
+			          "ConceptualEntity": "Applications",
+			          "ConceptualProperty": "decis_termgrp"
+			        }
+			      },
+			      "State": "Generated",
+			      "Terms": [
+			        {
+			          "Term": {
+			            "State": "Suggested",
+			            "Source": {
+			              "Type": "External",
+			              "Agent": "PowerBI.VisualColumnRename"
+			            },
+			            "Weight": 0.9
+			          }
+			        }
+			      ]
+			    },
+			    "applications.ficosegment": {
+			      "Definition": {
+			        "Binding": {
+			          "ConceptualEntity": "Applications",
+			          "ConceptualProperty": "ficosegment"
+			        }
+			      },
+			      "State": "Generated",
+			      "Terms": [
+			        {
+			          "FICO Segment": {
+			            "State": "Suggested",
+			            "Source": {
+			              "Type": "External",
+			              "Agent": "PowerBI.VisualColumnRename"
+			            },
+			            "Weight": 0.9
+			          }
+			        }
+			      ]
+			    },
+			    "applications.decis_tier": {
+			      "Definition": {
+			        "Binding": {
+			          "ConceptualEntity": "Applications",
+			          "ConceptualProperty": "decis_tier"
+			        }
+			      },
+			      "State": "Generated",
+			      "Terms": [
+			        {
+			          "Tier": {
+			            "State": "Suggested",
+			            "Source": {
+			              "Type": "External",
+			              "Agent": "PowerBI.VisualColumnRename"
+			            },
+			            "Weight": 0.9
+			          }
+			        }
+			      ]
+			    },
+			    "applications.branch_nm": {
+			      "Definition": {
+			        "Binding": {
+			          "ConceptualEntity": "Applications",
+			          "ConceptualProperty": "branch_nm"
+			        }
+			      },
+			      "State": "Generated",
+			      "Terms": [
+			        {
+			          "Branch": {
+			            "State": "Suggested",
+			            "Source": {
+			              "Type": "External",
+			              "Agent": "PowerBI.VisualColumnRename"
+			            },
+			            "Weight": 0.9
+			          }
+			        }
+			      ]
+			    },
+			    "applications.vehicle_model": {
+			      "Definition": {
+			        "Binding": {
+			          "ConceptualEntity": "Applications",
+			          "ConceptualProperty": "vehicle_model"
+			        }
+			      },
+			      "State": "Generated",
+			      "Terms": [
+			        {
+			          "Vehicle Model": {
+			            "State": "Suggested",
+			            "Source": {
+			              "Type": "External",
+			              "Agent": "PowerBI.VisualColumnRename"
+			            },
+			            "Weight": 0.9
+			          }
+			        }
+			      ]
+			    },
+			    "applications.ftb_proxy": {
+			      "Definition": {
+			        "Binding": {
+			          "ConceptualEntity": "Applications",
+			          "ConceptualProperty": "ftb_proxy"
+			        }
+			      },
+			      "State": "Generated",
+			      "Terms": [
+			        {
+			          "FTB Proxy": {
+			            "State": "Suggested",
+			            "Source": {
+			              "Type": "External",
+			              "Agent": "PowerBI.VisualColumnRename"
+			            },
+			            "Weight": 0.9
+			          }
+			        }
+			      ]
+			    }
+			  }
+			}
+		contentType: json
+

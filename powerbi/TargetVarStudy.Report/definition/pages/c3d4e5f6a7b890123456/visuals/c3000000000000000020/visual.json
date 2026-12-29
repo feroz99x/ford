@@ -1,12 +1,12 @@
 {
-  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.7.0/schema.json",
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.16.0/schema.json",
   "name": "c3000000000000000020",
   "position": {
     "x": 226,
     "y": 524,
-    "width": 1354,
-    "height": 360,
     "z": 23,
+    "height": 360,
+    "width": 1354,
     "tabOrder": 23
   },
   "visual": {
@@ -43,7 +43,8 @@
                 }
               },
               "queryRef": "Applications.Purchases",
-              "nativeQueryRef": "Purchases"
+              "nativeQueryRef": "Purchases",
+              "active": false
             },
             {
               "field": {
@@ -57,7 +58,8 @@
                 }
               },
               "queryRef": "Applications.31 DPD Rate",
-              "nativeQueryRef": "31 DPD Rate"
+              "nativeQueryRef": "31 DPD Rate",
+              "active": false
             },
             {
               "field": {
@@ -71,7 +73,8 @@
                 }
               },
               "queryRef": "Applications.61 DPD Rate",
-              "nativeQueryRef": "61 DPD Rate"
+              "nativeQueryRef": "61 DPD Rate",
+              "active": false
             },
             {
               "field": {
@@ -85,7 +88,8 @@
                 }
               },
               "queryRef": "Applications.91 DPD Rate",
-              "nativeQueryRef": "91 DPD Rate"
+              "nativeQueryRef": "91 DPD Rate",
+              "active": false
             },
             {
               "field": {
@@ -99,7 +103,8 @@
                 }
               },
               "queryRef": "Applications.Avg Months to 31 DPD",
-              "nativeQueryRef": "Avg Months to 31 DPD"
+              "nativeQueryRef": "Avg Months to 31 DPD",
+              "active": false
             }
           ]
         }

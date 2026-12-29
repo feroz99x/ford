@@ -23,10 +23,10 @@
                       "Entity": "Applications"
                     }
                   },
-                  "Property": "orig_branch_cd"
+                  "Property": "branch_nm"
                 }
               },
-              "queryRef": "Applications.orig_branch_cd",
+              "queryRef": "Applications.branch_nm",
               "nativeQueryRef": "Branch",
               "active": true,
               "displayName": "Branch"

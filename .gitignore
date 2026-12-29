@@ -1,6 +1,12 @@
 # Local sample data (Excel, CAP CSVs, Alteryx) — keep on disk, do not push
 sample_files/
 
+# Target variable study extracts. Application and credit data stay local.
+sql/*.csv
+sql/*.xlsx
+sql/~$*
+powerbi/sql/*.csv
+
 # Python artifacts
 __pycache__/
 *.py[cod]

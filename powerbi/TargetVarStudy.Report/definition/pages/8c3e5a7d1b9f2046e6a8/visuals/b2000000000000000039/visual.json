@@ -23,13 +23,13 @@
                       "Entity": "Applications"
                     }
                   },
-                  "Property": "SAMPLE"
+                  "Property": "vehicle_model"
                 }
               },
-              "queryRef": "Applications.SAMPLE",
-              "nativeQueryRef": "Sample",
+              "queryRef": "Applications.vehicle_model",
+              "nativeQueryRef": "Vehicle Model",
               "active": true,
-              "displayName": "Sample"
+              "displayName": "Vehicle Model"
             }
           ]
         }
@@ -55,7 +55,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Sample'"
+                  "Value": "'Vehicle Model'"
                 }
               }
             },

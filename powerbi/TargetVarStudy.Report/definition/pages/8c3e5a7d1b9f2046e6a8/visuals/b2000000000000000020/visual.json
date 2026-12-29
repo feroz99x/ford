@@ -1,12 +1,12 @@
 {
-  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.7.0/schema.json",
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.16.0/schema.json",
   "name": "b2000000000000000020",
   "position": {
     "x": 226,
     "y": 544,
-    "width": 1354,
-    "height": 340,
     "z": 23,
+    "height": 340,
+    "width": 1354,
     "tabOrder": 23
   },
   "visual": {
@@ -59,7 +59,8 @@
                 }
               },
               "queryRef": "Applications.Application Count",
-              "nativeQueryRef": "Application Count"
+              "nativeQueryRef": "Application Count",
+              "active": false
             },
             {
               "field": {
@@ -73,7 +74,8 @@
                 }
               },
               "queryRef": "Applications.Approvals",
-              "nativeQueryRef": "Approvals"
+              "nativeQueryRef": "Approvals",
+              "active": false
             },
             {
               "field": {
@@ -87,7 +89,8 @@
                 }
               },
               "queryRef": "Applications.Purchases",
-              "nativeQueryRef": "Purchases"
+              "nativeQueryRef": "Purchases",
+              "active": false
             },
             {
               "field": {
@@ -101,7 +104,8 @@
                 }
               },
               "queryRef": "Applications.Approval Rate",
-              "nativeQueryRef": "Approval Rate"
+              "nativeQueryRef": "Approval Rate",
+              "active": false
             },
             {
               "field": {
@@ -115,7 +119,8 @@
                 }
               },
               "queryRef": "Applications.Purchase Rate",
-              "nativeQueryRef": "Purchase Rate"
+              "nativeQueryRef": "Purchase Rate",
+              "active": false
             },
             {
               "field": {
@@ -129,7 +134,8 @@
                 }
               },
               "queryRef": "Applications.Purchase / Approval",
-              "nativeQueryRef": "Purchase / Approval"
+              "nativeQueryRef": "Purchase / Approval",
+              "active": false
             },
             {
               "field": {
@@ -143,7 +149,8 @@
                 }
               },
               "queryRef": "Applications.% FTB",
-              "nativeQueryRef": "% FTB"
+              "nativeQueryRef": "% FTB",
+              "active": false
             }
           ]
         }

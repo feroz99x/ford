@@ -1,6 +1,187 @@
 table Applications
 	lineageTag: 2310ea02-d591-4e70-8a81-3cb9616188c3
 
+	measure 'Application Count' = COUNTROWS(Applications)
+		formatString: #,0
+		displayFolder: Rates
+		lineageTag: 4884b2ce-fef6-4dc6-b4b7-176dd4e9c1c3
+
+	measure 'Booked Count' = CALCULATE(COUNTROWS(Applications), Applications[purchased] = 1)
+		formatString: #,0
+		displayFolder: Rates
+		lineageTag: 0293fc33-fd88-4717-957a-88da82a20eab
+
+	measure 'Approved Count' = CALCULATE(COUNTROWS(Applications), Applications[approved] = 1)
+		formatString: #,0
+		displayFolder: Rates
+		lineageTag: 5fb7f678-85bd-4fa2-be6b-e5282b5fa5a5
+
+	measure Approvals = CALCULATE(COUNTROWS(Applications), Applications[credit_decision] = "Approve")
+		formatString: #,0
+		displayFolder: Rates
+		lineageTag: 4e8c1a27-6b50-4d3e-9f11-7a2c6d8e1001
+
+	measure Purchases = CALCULATE(COUNTROWS(Applications), Applications[purchased] = 1)
+		formatString: #,0
+		displayFolder: Rates
+		lineageTag: 4e8c1a27-6b50-4d3e-9f11-7a2c6d8e1002
+
+	measure 'Verified Income Count' = CALCULATE(COUNTROWS(Applications), Applications[verified_ind] = 1)
+		formatString: #,0
+		displayFolder: Income
+		lineageTag: 11a2b3c4-d5e6-4789-8a01-b2c3d4e5f601
+
+	measure 'Verified Income Rate' = DIVIDE([Verified Income Count], [Application Count])
+		formatString: 0.0%
+		displayFolder: Income
+		lineageTag: 11a2b3c4-d5e6-4789-8a01-b2c3d4e5f602
+
+	measure 'Overstated 25 Count' = CALCULATE(COUNTROWS(Applications), Applications[overstated_25pct] = 1)
+		formatString: #,0
+		displayFolder: Income
+		lineageTag: 11a2b3c4-d5e6-4789-8a01-b2c3d4e5f603
+
+	measure 'Overstated 50 Count' = CALCULATE(COUNTROWS(Applications), Applications[overstated_50pct] = 1)
+		formatString: #,0
+		displayFolder: Income
+		lineageTag: 11a2b3c4-d5e6-4789-8a01-b2c3d4e5f604
+
+	measure 'Understated 25 Count' = CALCULATE(COUNTROWS(Applications), Applications[understated_25pct] = 1)
+		formatString: #,0
+		displayFolder: Income
+		lineageTag: 11a2b3c4-d5e6-4789-8a01-b2c3d4e5f605
+
+	measure 'Understated 50 Count' = CALCULATE(COUNTROWS(Applications), Applications[understated_50pct] = 1)
+		formatString: #,0
+		displayFolder: Income
+		lineageTag: 11a2b3c4-d5e6-4789-8a01-b2c3d4e5f606
+
+	measure '% Overstated 25' = DIVIDE([Overstated 25 Count], [Verified Income Count])
+		formatString: 0.0%
+		displayFolder: Income
+		lineageTag: 11a2b3c4-d5e6-4789-8a01-b2c3d4e5f607
+
+	measure '% Overstated 50' = DIVIDE([Overstated 50 Count], [Verified Income Count])
+		formatString: 0.0%
+		displayFolder: Income
+		lineageTag: 11a2b3c4-d5e6-4789-8a01-b2c3d4e5f608
+
+	measure '% Understated 25' = DIVIDE([Understated 25 Count], [Verified Income Count])
+		formatString: 0.0%
+		displayFolder: Income
+		lineageTag: 11a2b3c4-d5e6-4789-8a01-b2c3d4e5f609
+
+	measure '% Understated 50' = DIVIDE([Understated 50 Count], [Verified Income Count])
+		formatString: 0.0%
+		displayFolder: Income
+		lineageTag: 11a2b3c4-d5e6-4789-8a01-b2c3d4e5f610
+
+	measure 'Avg Decision Amt Fin' = CALCULATE(AVERAGE(Applications[decis_amtfin]), Applications[purchased] = 1)
+		formatString: #,0
+		displayFolder: Physicals
+		lineageTag: 11a2b3c4-d5e6-4789-8a01-b2c3d4e5f611
+
+	measure 'Avg Disc Amt Fin' = CALCULATE(AVERAGE(Applications[disc_amtfin]), Applications[purchased] = 1)
+		formatString: #,0
+		displayFolder: Physicals
+		lineageTag: 11a2b3c4-d5e6-4789-8a01-b2c3d4e5f612
+
+	measure 'Avg APR Estimate' = AVERAGE(Applications[apr_estimate_final])
+		formatString: 0.00
+		displayFolder: Physicals
+		lineageTag: 11a2b3c4-d5e6-4789-8a01-b2c3d4e5f613
+
+	measure 'Approval Rate' = DIVIDE([Approvals], [Application Count])
+		formatString: 0.0%
+		displayFolder: Rates
+		lineageTag: b0f11585-ef29-4b8d-b7f2-fac3acc01496
+
+	measure 'Booked Rate' = DIVIDE([Booked Count], [Application Count])
+		formatString: 0.0%
+		displayFolder: Rates
+		lineageTag: 3d23269c-cb96-4740-8fcc-abedb8c6dbb1
+
+	measure 'Purchase Rate' = DIVIDE([Purchases], [Application Count])
+		formatString: 0.0%
+		displayFolder: Rates
+		lineageTag: 4e8c1a27-6b50-4d3e-9f11-7a2c6d8e1003
+
+	measure 'Purchase / Approval' = DIVIDE([Purchases], [Approvals])
+		formatString: 0.0%
+		displayFolder: Rates
+		lineageTag: 4e8c1a27-6b50-4d3e-9f11-7a2c6d8e1004
+
+	measure '% FTB' = DIVIDE(CALCULATE(COUNTROWS(Applications), Applications[ftb_proxy] = "Y"), [Application Count])
+		formatString: 0.0%
+		displayFolder: Rates
+		lineageTag: 6b2e9c14-8a41-4f0d-9c77-1d5a0e8b7c32
+
+	measure 'Reached 31 DPD' = CALCULATE([Booked Count], NOT ISBLANK(Applications[first31dq_date]))
+		formatString: #,0
+		lineageTag: 62173b9b-ff98-493e-a68a-ca05b3b8da89
+
+	measure 'Reached 61 DPD' = CALCULATE([Booked Count], NOT ISBLANK(Applications[first61dq_date]))
+		formatString: #,0
+		lineageTag: 28a7393e-6635-425e-a1c0-f52bb55c1e6c
+
+	measure 'Reached 91 DPD' = CALCULATE([Booked Count], NOT ISBLANK(Applications[first91dq_date]))
+		formatString: #,0
+		lineageTag: d114f961-75b7-4c18-876c-5266141d4817
+
+	measure 'Avg Months to 31 DPD' = AVERAGE(Applications[months_to_first31dq])
+		formatString: 0.0
+		lineageTag: e272f9bc-9639-4fab-a869-721809e35a9e
+
+	measure 'Amount Financed' = SUM(Applications[decis_amtfin])
+		formatString: $#,0
+		displayFolder: Physicals
+		lineageTag: 3f71731c-ee4f-4d36-a873-c738701df87a
+
+	measure 'Amt Financed' = CALCULATE(SUM(Applications[decis_amtfin]), Applications[purchased] = 1)
+		formatString: $#,0
+		displayFolder: Physicals
+		lineageTag: 4e8c1a27-6b50-4d3e-9f11-7a2c6d8e1005
+
+	measure 'Avg APR' = CALCULATE(AVERAGE(Applications[cntrct_apr_pc]), Applications[purchased] = 1)
+		formatString: 0.00%
+		displayFolder: Physicals
+		lineageTag: 4e8c1a27-6b50-4d3e-9f11-7a2c6d8e1006
+
+	measure '% Joint' = DIVIDE(CALCULATE(COUNTROWS(Applications), Applications[purchased] = 1, Applications[app_joint_indiv] = "Joint"), [Purchases])
+		formatString: 0.0%
+		displayFolder: Physicals
+		lineageTag: 4e8c1a27-6b50-4d3e-9f11-7a2c6d8e1007
+
+	measure 'Avg Cobuyer FICO' = CALCULATE(AVERAGE(Applications[cbyr_fico_scr_nb]), Applications[purchased] = 1, Applications[cbyr_fico_scr_nb] >= 300, Applications[cbyr_fico_scr_nb] <= 900)
+		formatString: #,0
+		displayFolder: Physicals
+		lineageTag: 4e8c1a27-6b50-4d3e-9f11-7a2c6d8e1008
+
+	measure '% Subvened' = DIVIDE(CALCULATE(COUNTROWS(Applications), Applications[purchased] = 1, Applications[subvened_flag] = "Yes"), [Purchases])
+		formatString: 0.0%
+		displayFolder: Physicals
+		lineageTag: 4e8c1a27-6b50-4d3e-9f11-7a2c6d8e1009
+
+	measure 'Avg Mfr Rebate' = CALCULATE(AVERAGE(Applications[mfr_rbt_am]), Applications[purchased] = 1)
+		formatString: $#,0
+		displayFolder: Physicals
+		lineageTag: 4e8c1a27-6b50-4d3e-9f11-7a2c6d8e1010
+
+	measure '31 DPD Rate' = DIVIDE([Reached 31 DPD], [Purchases])
+		formatString: 0.0%
+		displayFolder: 'Sample delinquency'
+		lineageTag: 4e8c1a27-6b50-4d3e-9f11-7a2c6d8e1011
+
+	measure '61 DPD Rate' = DIVIDE([Reached 61 DPD], [Purchases])
+		formatString: 0.0%
+		displayFolder: 'Sample delinquency'
+		lineageTag: 4e8c1a27-6b50-4d3e-9f11-7a2c6d8e1012
+
+	measure '91 DPD Rate' = DIVIDE([Reached 91 DPD], [Purchases])
+		formatString: 0.0%
+		displayFolder: 'Sample delinquency'
+		lineageTag: 4e8c1a27-6b50-4d3e-9f11-7a2c6d8e1013
+
 	column edw_offr_nb
 		dataType: int64
 		lineageTag: bf587f69-992f-4f07-981f-6e44564bfd21
@@ -11,12 +192,14 @@ table Applications
 
 	column offr_dt
 		dataType: dateTime
+		formatString: Short Date
 		lineageTag: 9b7d66de-b790-4dd0-890d-5e43f5294c04
 		summarizeBy: none
 		sourceColumn: offr_dt
-		formatString: Short Date
 
 		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
 
 	column VINTAGE_OFFER
 		dataType: string
@@ -66,6 +249,14 @@ table Applications
 
 		annotation SummarizationSetBy = Automatic
 
+	column branch_nm
+		dataType: string
+		lineageTag: 7c1e4a90-2b55-4d18-9f03-6a8e1c4b2d70
+		summarizeBy: none
+		sourceColumn: branch_nm
+
+		annotation SummarizationSetBy = Automatic
+
 	column offer_fin_am
 		dataType: double
 		lineageTag: 7e33db00-bc00-4222-a3e4-fdcf5b1996db
@@ -92,15 +283,17 @@ table Applications
 
 	column purc_dt
 		dataType: dateTime
+		formatString: Short Date
 		lineageTag: 31f1041e-26d9-403c-b89f-40e68714741e
 		summarizeBy: none
 		sourceColumn: purc_dt
-		formatString: Short Date
 
 		annotation SummarizationSetBy = Automatic
 
+		annotation UnderlyingDateTimeDataType = Date
+
 	column purchased
-		dataType: int64
+		dataType: double
 		lineageTag: 45bc5f62-8969-4e00-8648-7c38fb0bca6c
 		summarizeBy: none
 		sourceColumn: purchased
@@ -173,12 +366,14 @@ table Applications
 
 	column poffrdt
 		dataType: dateTime
+		formatString: Short Date
 		lineageTag: 66dec2e2-addf-4254-b736-288e3c916d16
 		summarizeBy: none
 		sourceColumn: poffrdt
-		formatString: Short Date
 
 		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
 
 	column porigbr
 		dataType: string
@@ -413,7 +608,7 @@ table Applications
 		annotation SummarizationSetBy = Automatic
 
 	column approved
-		dataType: int64
+		dataType: double
 		lineageTag: d8105321-5d9b-429c-b971-c43871bc8baf
 		summarizeBy: none
 		sourceColumn: approved
@@ -740,41 +935,57 @@ table Applications
 
 		annotation SummarizationSetBy = Automatic
 
+	column vehicle_model
+		dataType: string
+		lineageTag: 3a9d2f61-8c04-4e77-b1a5-0d6e9f2c8b14
+		summarizeBy: none
+		sourceColumn: vehicle_model
+
+		annotation SummarizationSetBy = Automatic
+
 	column contract_date
 		dataType: dateTime
+		formatString: Short Date
 		lineageTag: 74ae8659-f266-47d1-9530-97fcee6373a8
 		summarizeBy: none
 		sourceColumn: contract_date
-		formatString: Short Date
 
 		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
 
 	column first31dq_date
 		dataType: dateTime
+		formatString: Short Date
 		lineageTag: 54ea80a1-8828-49c5-b1e2-000608821bcf
 		summarizeBy: none
 		sourceColumn: first31dq_date
-		formatString: Short Date
 
 		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
 
 	column first61dq_date
 		dataType: dateTime
+		formatString: Short Date
 		lineageTag: a7465a21-0455-40b5-bcc1-b044eaccb460
 		summarizeBy: none
 		sourceColumn: first61dq_date
-		formatString: Short Date
 
 		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
 
 	column first91dq_date
 		dataType: dateTime
+		formatString: Short Date
 		lineageTag: 9cda964c-fa18-4ee9-9e3f-877a8c56c5b9
 		summarizeBy: none
 		sourceColumn: first91dq_date
-		formatString: Short Date
 
 		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
 
 	column months_to_first31dq
 		dataType: int64
@@ -802,12 +1013,14 @@ table Applications
 
 	column chgoff_date
 		dataType: dateTime
+		formatString: Short Date
 		lineageTag: 9cf567d2-0097-42ec-a30e-a143812f687a
 		summarizeBy: none
 		sourceColumn: chgoff_date
-		formatString: Short Date
 
 		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
 
 	column sum_chgoff_mtd
 		dataType: double
@@ -819,12 +1032,14 @@ table Applications
 
 	column inact_date
 		dataType: dateTime
+		formatString: Short Date
 		lineageTag: 6374df45-24d9-4403-850f-7e0b164ae501
 		summarizeBy: none
 		sourceColumn: inact_date
-		formatString: Short Date
 
 		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
 
 	column min_nonzero_balance
 		dataType: double
@@ -860,48 +1075,58 @@ table Applications
 
 	column payoff_date
 		dataType: dateTime
+		formatString: Short Date
 		lineageTag: 82b08ac2-c093-440c-90c6-551718a5be54
 		summarizeBy: none
 		sourceColumn: payoff_date
-		formatString: Short Date
 
 		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
 
 	column TRMNT_dt
 		dataType: dateTime
+		formatString: Short Date
 		lineageTag: b34108ee-bd09-40bc-8139-1369fc1b50d3
 		summarizeBy: none
 		sourceColumn: TRMNT_dt
-		formatString: Short Date
 
 		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
 
 	column cntrct_close_dt
 		dataType: dateTime
+		formatString: Short Date
 		lineageTag: 8bf7fa62-8415-48cc-b9b8-583854fc5a5d
 		summarizeBy: none
 		sourceColumn: cntrct_close_dt
-		formatString: Short Date
 
 		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
 
 	column repo_dt
 		dataType: dateTime
+		formatString: Short Date
 		lineageTag: 43d332a4-81e2-4d28-918b-8576f9b2f259
 		summarizeBy: none
 		sourceColumn: repo_dt
-		formatString: Short Date
 
 		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
 
 	column bnkrp_dt
 		dataType: dateTime
+		formatString: Short Date
 		lineageTag: 0e1d7717-c20c-4663-9252-21cfcd305299
 		summarizeBy: none
 		sourceColumn: bnkrp_dt
-		formatString: Short Date
 
 		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
 
 	column pyoff_am
 		dataType: double
@@ -1007,131 +1232,153 @@ table Applications
 
 		annotation SummarizationSetBy = Automatic
 
-	measure 'Application Count' = COUNTROWS(Applications)
-		formatString: #,0
-		displayFolder: Rates
-		lineageTag: 4884b2ce-fef6-4dc6-b4b7-176dd4e9c1c3
+	column verified_ind
+		dataType: int64
+		lineageTag: 1c8e4b20-6a71-4d93-8f15-2b7c9e0a4d61
+		summarizeBy: none
+		sourceColumn: verified_ind
 
-	measure 'Booked Count' = CALCULATE(COUNTROWS(Applications), Applications[purchased] = 1)
-		formatString: #,0
-		displayFolder: Rates
-		lineageTag: 0293fc33-fd88-4717-957a-88da82a20eab
+		annotation SummarizationSetBy = Automatic
 
-	measure 'Approved Count' = CALCULATE(COUNTROWS(Applications), Applications[approved] = 1)
-		formatString: #,0
-		displayFolder: Rates
-		lineageTag: 5fb7f678-85bd-4fa2-be6b-e5282b5fa5a5
+	column income_target
+		dataType: double
+		lineageTag: 2d9f5c31-7b82-4e04-9a26-3c8d0f1b5e72
+		summarizeBy: none
+		sourceColumn: income_target
 
-	measure Approvals = CALCULATE(COUNTROWS(Applications), Applications[credit_decision] = "Approve")
-		formatString: #,0
-		displayFolder: Rates
-		lineageTag: 4e8c1a27-6b50-4d3e-9f11-7a2c6d8e1001
+		annotation SummarizationSetBy = Automatic
 
-	measure Purchases = CALCULATE(COUNTROWS(Applications), Applications[purchased] = 1)
-		formatString: #,0
-		displayFolder: Rates
-		lineageTag: 4e8c1a27-6b50-4d3e-9f11-7a2c6d8e1002
+	column grs_mo_inc_vrfy_am
+		dataType: double
+		lineageTag: 3e0a6d42-8c93-4f15-8b37-4d9e1a2c6f83
+		summarizeBy: none
+		sourceColumn: grs_mo_inc_vrfy_am
 
-	measure 'Approval Rate' = DIVIDE([Approvals], [Application Count])
-		formatString: 0.0%
-		displayFolder: Rates
-		lineageTag: b0f11585-ef29-4b8d-b7f2-fac3acc01496
+		annotation SummarizationSetBy = Automatic
 
-	measure 'Booked Rate' = DIVIDE([Booked Count], [Application Count])
-		formatString: 0.0%
-		displayFolder: Rates
-		lineageTag: 3d23269c-cb96-4740-8fcc-abedb8c6dbb1
+	column income_pctoverstated
+		dataType: double
+		lineageTag: 4f1b7e53-9d04-4026-9c48-5e0f2b3d7094
+		summarizeBy: none
+		sourceColumn: income_pctoverstated
 
-	measure 'Purchase Rate' = DIVIDE([Purchases], [Application Count])
-		formatString: 0.0%
-		displayFolder: Rates
-		lineageTag: 4e8c1a27-6b50-4d3e-9f11-7a2c6d8e1003
+		annotation SummarizationSetBy = Automatic
 
-	measure 'Purchase / Approval' = DIVIDE([Purchases], [Approvals])
-		formatString: 0.0%
-		displayFolder: Rates
-		lineageTag: 4e8c1a27-6b50-4d3e-9f11-7a2c6d8e1004
+	column overstated_25pct
+		dataType: int64
+		lineageTag: 5a2c8f64-0e15-4137-8d59-6f1a3c4e81a5
+		summarizeBy: none
+		sourceColumn: overstated_25pct
 
-	measure '% FTB' = DIVIDE(CALCULATE(COUNTROWS(Applications), Applications[ftb_proxy] = "Y"), [Application Count])
-		formatString: 0.0%
-		displayFolder: Rates
-		lineageTag: 6b2e9c14-8a41-4f0d-9c77-1d5a0e8b7c32
+		annotation SummarizationSetBy = Automatic
 
-	measure 'Reached 31 DPD' = CALCULATE([Booked Count], NOT ISBLANK(Applications[first31dq_date]))
-		formatString: #,0
-		lineageTag: 62173b9b-ff98-493e-a68a-ca05b3b8da89
+	column overstated_50pct
+		dataType: int64
+		lineageTag: 6b3d9075-1f26-4248-9e6a-7a2b4d5f92b6
+		summarizeBy: none
+		sourceColumn: overstated_50pct
 
-	measure 'Reached 61 DPD' = CALCULATE([Booked Count], NOT ISBLANK(Applications[first61dq_date]))
-		formatString: #,0
-		lineageTag: 28a7393e-6635-425e-a1c0-f52bb55c1e6c
+		annotation SummarizationSetBy = Automatic
 
-	measure 'Reached 91 DPD' = CALCULATE([Booked Count], NOT ISBLANK(Applications[first91dq_date]))
-		formatString: #,0
-		lineageTag: d114f961-75b7-4c18-876c-5266141d4817
+	column understated_25pct
+		dataType: int64
+		lineageTag: 7c4ea186-2037-4359-8f7b-8b3c5e60a3c7
+		summarizeBy: none
+		sourceColumn: understated_25pct
 
-	measure 'Avg Months to 31 DPD' = AVERAGE(Applications[months_to_first31dq])
-		formatString: 0.0
-		lineageTag: e272f9bc-9639-4fab-a869-721809e35a9e
+		annotation SummarizationSetBy = Automatic
 
-	measure 'Amount Financed' = SUM(Applications[decis_amtfin])
-		formatString: $#,0
-		displayFolder: Physicals
-		lineageTag: 3f71731c-ee4f-4d36-a873-c738701df87a
+	column understated_50pct
+		dataType: int64
+		lineageTag: 8d5fb297-3148-446a-908c-9c4d6f71b4d8
+		summarizeBy: none
+		sourceColumn: understated_50pct
 
-	measure 'Amt Financed' = CALCULATE(SUM(Applications[decis_amtfin]), Applications[purchased] = 1)
-		formatString: $#,0
-		displayFolder: Physicals
-		lineageTag: 4e8c1a27-6b50-4d3e-9f11-7a2c6d8e1005
+		annotation SummarizationSetBy = Automatic
 
-	measure 'Avg APR' = CALCULATE(AVERAGE(Applications[cntrct_apr_pc]), Applications[purchased] = 1)
-		formatString: 0.00%
-		displayFolder: Physicals
-		lineageTag: 4e8c1a27-6b50-4d3e-9f11-7a2c6d8e1006
+	column estimated_apr
+		dataType: double
+		lineageTag: 9e60c3a8-4259-457b-819d-0d5e7082c5e9
+		summarizeBy: none
+		sourceColumn: estimated_apr
 
-	measure '% Joint' = DIVIDE(CALCULATE(COUNTROWS(Applications), Applications[purchased] = 1, Applications[app_joint_indiv] = "Joint"), [Purchases])
-		formatString: 0.0%
-		displayFolder: Physicals
-		lineageTag: 4e8c1a27-6b50-4d3e-9f11-7a2c6d8e1007
+		annotation SummarizationSetBy = Automatic
 
-	measure 'Avg Cobuyer FICO' = CALCULATE(AVERAGE(Applications[cbyr_fico_scr_nb]), Applications[purchased] = 1, Applications[cbyr_fico_scr_nb] >= 300, Applications[cbyr_fico_scr_nb] <= 900)
-		formatString: #,0
-		displayFolder: Physicals
-		lineageTag: 4e8c1a27-6b50-4d3e-9f11-7a2c6d8e1008
+	column apr_estimate_final
+		dataType: double
+		lineageTag: 0f71d4b9-536a-468c-92ae-1e6f8193d6f0
+		summarizeBy: none
+		sourceColumn: apr_estimate_final
 
-	measure '% Subvened' = DIVIDE(CALCULATE(COUNTROWS(Applications), Applications[purchased] = 1, Applications[subvened_flag] = "Yes"), [Purchases])
-		formatString: 0.0%
-		displayFolder: Physicals
-		lineageTag: 4e8c1a27-6b50-4d3e-9f11-7a2c6d8e1009
+		annotation SummarizationSetBy = Automatic
 
-	measure 'Avg Mfr Rebate' = CALCULATE(AVERAGE(Applications[mfr_rbt_am]), Applications[purchased] = 1)
-		formatString: $#,0
-		displayFolder: Physicals
-		lineageTag: 4e8c1a27-6b50-4d3e-9f11-7a2c6d8e1010
+	column offer_LTV
+		dataType: string
+		lineageTag: 3ce5e25a-c70d-43d0-9ac6-b17cb3dfaf99
+		summarizeBy: none
+		sourceColumn: offer_LTV
 
-	measure '31 DPD Rate' = DIVIDE([Reached 31 DPD], [Purchases])
-		formatString: 0.0%
-		displayFolder: 'Sample delinquency'
-		lineageTag: 4e8c1a27-6b50-4d3e-9f11-7a2c6d8e1011
+		annotation SummarizationSetBy = Automatic
 
-	measure '61 DPD Rate' = DIVIDE([Reached 61 DPD], [Purchases])
-		formatString: 0.0%
-		displayFolder: 'Sample delinquency'
-		lineageTag: 4e8c1a27-6b50-4d3e-9f11-7a2c6d8e1012
+	column cpo_in
+		dataType: string
+		lineageTag: fee6f6c6-1771-4574-a0b2-94368d04df18
+		summarizeBy: none
+		sourceColumn: cpo_in
 
-	measure '91 DPD Rate' = DIVIDE([Reached 91 DPD], [Purchases])
-		formatString: 0.0%
-		displayFolder: 'Sample delinquency'
-		lineageTag: 4e8c1a27-6b50-4d3e-9f11-7a2c6d8e1013
+		annotation SummarizationSetBy = Automatic
+
+	column FCVEH_MDL_CD
+		dataType: string
+		lineageTag: 778b1715-1d5f-4a7e-a7e5-2100cda024c9
+		summarizeBy: none
+		sourceColumn: FCVEH_MDL_CD
+
+		annotation SummarizationSetBy = Automatic
+
+	column FCVEH_MDL_ABBR_DS
+		dataType: string
+		lineageTag: 35b517d7-8692-4e40-a26d-5f0a20ab84f1
+		summarizeBy: none
+		sourceColumn: FCVEH_MDL_ABBR_DS
+
+		annotation SummarizationSetBy = Automatic
+
+	column FCVEH_MAKE_ABBR_DS
+		dataType: string
+		lineageTag: 42c7f1d4-4300-4b5d-8221-bbf459106023
+		summarizeBy: none
+		sourceColumn: FCVEH_MAKE_ABBR_DS
+
+		annotation SummarizationSetBy = Automatic
+
+	column prem_gap
+		dataType: string
+		lineageTag: e072edff-06c2-4fa7-912e-86907d331e2d
+		summarizeBy: none
+		sourceColumn: prem_gap
+
+		annotation SummarizationSetBy = Automatic
+
+	column income_grs_inc_am
+		dataType: string
+		lineageTag: 90bf050f-47f1-41e7-a80c-1b0e7d589101
+		summarizeBy: none
+		sourceColumn: income_grs_inc_am
+
+		annotation SummarizationSetBy = Automatic
 
 	partition Applications = m
 		mode: import
 		source =
 				let
-				    Source = Csv.Document(File.Contents("C:\\Users\\MALAMKHA\\VS_CODE\\target-var-study\\powerbi\\sql\\output_data_pbi.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
-				    Promoted = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
-				    Blanks = Table.ReplaceValue(Promoted, "", null, Replacer.ReplaceValue, {"edw_offr_nb", "offr_dt", "offr_sqnc_nb", "offer_fin_am", "offr_src_cd", "purc_dt", "purchased", "offr_apr_pc", "offer_whsl_am", "pmt_am", "offer_prod_cd", "poffrdt", "poffrseq", "decis_sqnc_nb", "pcobuscd", "veh_mdl_yr", "decis_vehage", "fico", "FICOscore", "NoHit", "decis_term", "decis_termgrp", "decis_monthly_payment", "offer_pop", "offer_tier", "decis_pop", "decis_tier", "decis_amtfin", "edw_applcnt_nb", "applcnt_type_cd", "applicant_age", "approved", "fico_scr_nb", "cbyr_fico_scr_nb", "cntrct_mo_term_nb", "advnc_pc", "pmt_to_inc_pc", "grs_mo_inc_am", "veh_mo_pmt_am", "veh_age_nb", "tot_dpmt_am", "veh_price_am", "mfr_rbt1_am", "log_pmt_to_inc_tatt_pc", "log_net_advnc_tatt_pc", "log_advnc_pc", "edw_acct_nb", "cust_acct_nb", "cash_dpmt_am", "prod_cd", "acct_stat_cd", "fcorig_pmtschdl_am", "trdin_whsl_nb_am", "net_trdin_am", "whsl_nb_am", "dlr_rbt_am", "mfr_rbt_am", "orig_mo_term_nb", "termgrp", "cntrct_apr_pc", "disc_advpct", "disc_amtfin", "contract_date", "first31dq_date", "first61dq_date", "first91dq_date", "months_to_first31dq", "months_to_first61dq", "months_to_first91dq", "chgoff_date", "sum_chgoff_mtd", "inact_date", "min_nonzero_balance", "payments_made_amt", "payments_made_count", "int_pmnts_made_amt", "payoff_date", "TRMNT_dt", "cntrct_close_dt", "repo_dt", "bnkrp_dt", "pyoff_am", "cr_loss_am", "repo_prncp_bal_am", "repo_auct_am", "est_loss_am", "MonthsToRepo", "effective_term", "MonthsToPayoff"}),
-				    Typed = Table.TransformColumnTypes(Blanks, {{"edw_offr_nb", Int64.Type}, {"offr_dt", type date}, {"offr_sqnc_nb", Int64.Type}, {"offer_fin_am", type number}, {"offr_src_cd", Int64.Type}, {"purc_dt", type date}, {"purchased", Int64.Type}, {"offr_apr_pc", type number}, {"offer_whsl_am", type number}, {"pmt_am", type number}, {"offer_prod_cd", Int64.Type}, {"poffrdt", type date}, {"poffrseq", Int64.Type}, {"decis_sqnc_nb", Int64.Type}, {"pcobuscd", Int64.Type}, {"veh_mdl_yr", Int64.Type}, {"decis_vehage", Int64.Type}, {"fico", Int64.Type}, {"FICOscore", Int64.Type}, {"NoHit", Int64.Type}, {"decis_term", Int64.Type}, {"decis_termgrp", Int64.Type}, {"decis_monthly_payment", type number}, {"offer_pop", type number}, {"offer_tier", Int64.Type}, {"decis_pop", type number}, {"decis_tier", Int64.Type}, {"decis_amtfin", type number}, {"edw_applcnt_nb", Int64.Type}, {"applcnt_type_cd", Int64.Type}, {"applicant_age", Int64.Type}, {"approved", Int64.Type}, {"fico_scr_nb", Int64.Type}, {"cbyr_fico_scr_nb", Int64.Type}, {"cntrct_mo_term_nb", Int64.Type}, {"advnc_pc", type number}, {"pmt_to_inc_pc", type number}, {"grs_mo_inc_am", type number}, {"veh_mo_pmt_am", type number}, {"veh_age_nb", Int64.Type}, {"tot_dpmt_am", type number}, {"veh_price_am", type number}, {"mfr_rbt1_am", type number}, {"log_pmt_to_inc_tatt_pc", type number}, {"log_net_advnc_tatt_pc", type number}, {"log_advnc_pc", type number}, {"edw_acct_nb", Int64.Type}, {"cust_acct_nb", Int64.Type}, {"cash_dpmt_am", type number}, {"prod_cd", Int64.Type}, {"acct_stat_cd", Int64.Type}, {"fcorig_pmtschdl_am", type number}, {"trdin_whsl_nb_am", type number}, {"net_trdin_am", type number}, {"whsl_nb_am", type number}, {"dlr_rbt_am", type number}, {"mfr_rbt_am", type number}, {"orig_mo_term_nb", Int64.Type}, {"termgrp", Int64.Type}, {"cntrct_apr_pc", type number}, {"disc_advpct", type number}, {"disc_amtfin", type number}, {"contract_date", type date}, {"first31dq_date", type date}, {"first61dq_date", type date}, {"first91dq_date", type date}, {"months_to_first31dq", Int64.Type}, {"months_to_first61dq", Int64.Type}, {"months_to_first91dq", Int64.Type}, {"chgoff_date", type date}, {"sum_chgoff_mtd", type number}, {"inact_date", type date}, {"min_nonzero_balance", type number}, {"payments_made_amt", type number}, {"payments_made_count", Int64.Type}, {"int_pmnts_made_amt", type number}, {"payoff_date", type date}, {"TRMNT_dt", type date}, {"cntrct_close_dt", type date}, {"repo_dt", type date}, {"bnkrp_dt", type date}, {"pyoff_am", type number}, {"cr_loss_am", type number}, {"repo_prncp_bal_am", type number}, {"repo_auct_am", type number}, {"est_loss_am", type number}, {"MonthsToRepo", Int64.Type}, {"effective_term", Int64.Type}, {"MonthsToPayoff", Int64.Type}, {"ftb_proxy", type text}}, "en-US")
+				    ExcelPath = #"Excel Path",
+				    Source = Excel.Workbook(File.Contents(ExcelPath), null, true),
+				    Sheet = Source{[Item = "Sheet1", Kind = "Sheet"]}[Data],
+				    Data = Table.PromoteHeaders(Sheet, [PromoteAllScalars = true]),
+				    Typed = Table.TransformColumnTypes(Data, {{"edw_offr_nb", Int64.Type}, {"offr_dt", type date}, {"offr_sqnc_nb", Int64.Type}, {"offer_fin_am", type number}, {"offr_src_cd", Int64.Type}, {"purc_dt", type date}, {"purchased", type number}, {"offr_apr_pc", type number}, {"offer_whsl_am", type number}, {"pmt_am", type number}, {"offer_prod_cd", Int64.Type}, {"poffrdt", type date}, {"poffrseq", Int64.Type}, {"decis_sqnc_nb", Int64.Type}, {"pcobuscd", Int64.Type}, {"veh_mdl_yr", Int64.Type}, {"decis_vehage", Int64.Type}, {"fico", Int64.Type}, {"FICOscore", Int64.Type}, {"NoHit", Int64.Type}, {"decis_term", Int64.Type}, {"decis_termgrp", Int64.Type}, {"decis_monthly_payment", type number}, {"offer_pop", type number}, {"offer_tier", Int64.Type}, {"decis_pop", type number}, {"decis_tier", Int64.Type}, {"decis_amtfin", type number}, {"edw_applcnt_nb", Int64.Type}, {"applcnt_type_cd", Int64.Type}, {"applicant_age", Int64.Type}, {"approved", type number}, {"fico_scr_nb", Int64.Type}, {"cbyr_fico_scr_nb", Int64.Type}, {"cntrct_mo_term_nb", Int64.Type}, {"advnc_pc", type number}, {"pmt_to_inc_pc", type number}, {"grs_mo_inc_am", type number}, {"veh_mo_pmt_am", type number}, {"veh_age_nb", Int64.Type}, {"tot_dpmt_am", type number}, {"veh_price_am", type number}, {"mfr_rbt1_am", type number}, {"log_pmt_to_inc_tatt_pc", type number}, {"log_net_advnc_tatt_pc", type number}, {"log_advnc_pc", type number}, {"edw_acct_nb", Int64.Type}, {"cust_acct_nb", Int64.Type}, {"cash_dpmt_am", type number}, {"prod_cd", Int64.Type}, {"acct_stat_cd", Int64.Type}, {"fcorig_pmtschdl_am", type number}, {"trdin_whsl_nb_am", type number}, {"net_trdin_am", type number}, {"whsl_nb_am", type number}, {"dlr_rbt_am", type number}, {"mfr_rbt_am", type number}, {"orig_mo_term_nb", Int64.Type}, {"termgrp", Int64.Type}, {"cntrct_apr_pc", type number}, {"disc_advpct", type number}, {"disc_amtfin", type number}, {"contract_date", type date}, {"first31dq_date", type date}, {"first61dq_date", type date}, {"first91dq_date", type date}, {"months_to_first31dq", Int64.Type}, {"months_to_first61dq", Int64.Type}, {"months_to_first91dq", Int64.Type}, {"chgoff_date", type date}, {"sum_chgoff_mtd", type number}, {"inact_date", type date}, {"min_nonzero_balance", type number}, {"payments_made_amt", type number}, {"payments_made_count", Int64.Type}, {"int_pmnts_made_amt", type number}, {"payoff_date", type date}, {"TRMNT_dt", type date}, {"cntrct_close_dt", type date}, {"repo_dt", type date}, {"bnkrp_dt", type date}, {"pyoff_am", type number}, {"cr_loss_am", type number}, {"repo_prncp_bal_am", type number}, {"repo_auct_am", type number}, {"est_loss_am", type number}, {"MonthsToRepo", Int64.Type}, {"effective_term", Int64.Type}, {"MonthsToPayoff", Int64.Type}, {"ftb_proxy", type text}, {"branch_nm", type text}, {"vehicle_model", type text}, {"verified_ind", Int64.Type}, {"income_target", type number}, {"grs_mo_inc_vrfy_am", type number}, {"income_pctoverstated", type number}, {"overstated_25pct", Int64.Type}, {"overstated_50pct", Int64.Type}, {"understated_25pct", Int64.Type}, {"understated_50pct", Int64.Type}, {"estimated_apr", type number}, {"apr_estimate_final", type number}}, "en-US")
 				in
 				    Typed
 
 	annotation PBI_ResultType = Table
+
