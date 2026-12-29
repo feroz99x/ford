@@ -1,0 +1,480 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.16.0/schema.json",
+  "name": "a1000000000000000020",
+  "position": {
+    "x": 226,
+    "y": 212,
+    "z": 23,
+    "height": 300,
+    "width": 1354,
+    "tabOrder": 23
+  },
+  "visual": {
+    "visualType": "tableEx",
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Applications"
+                    }
+                  },
+                  "Property": "VINTAGE_OFFER"
+                }
+              },
+              "queryRef": "Applications.VINTAGE_OFFER",
+              "nativeQueryRef": "Vintage",
+              "active": true,
+              "displayName": "Vintage"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Applications"
+                    }
+                  },
+                  "Property": "Application Count"
+                }
+              },
+              "queryRef": "Applications.Application Count",
+              "nativeQueryRef": "Application Count",
+              "active": false
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Applications"
+                    }
+                  },
+                  "Property": "Approvals"
+                }
+              },
+              "queryRef": "Applications.Approvals",
+              "nativeQueryRef": "Approvals",
+              "active": false
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Applications"
+                    }
+                  },
+                  "Property": "Purchases"
+                }
+              },
+              "queryRef": "Applications.Purchases",
+              "nativeQueryRef": "Purchases",
+              "active": false
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Applications"
+                    }
+                  },
+                  "Property": "Approval Rate"
+                }
+              },
+              "queryRef": "Applications.Approval Rate",
+              "nativeQueryRef": "Approval Rate",
+              "active": false
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Applications"
+                    }
+                  },
+                  "Property": "Purchase Rate"
+                }
+              },
+              "queryRef": "Applications.Purchase Rate",
+              "nativeQueryRef": "Purchase Rate",
+              "active": false
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Applications"
+                    }
+                  },
+                  "Property": "Purchase / Approval"
+                }
+              },
+              "queryRef": "Applications.Purchase / Approval",
+              "nativeQueryRef": "Purchase / Approval",
+              "active": false
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Applications"
+                    }
+                  },
+                  "Property": "Avg APR"
+                }
+              },
+              "queryRef": "Applications.Avg APR",
+              "nativeQueryRef": "Avg APR",
+              "active": false
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Applications"
+                    }
+                  },
+                  "Property": "Amt Financed"
+                }
+              },
+              "queryRef": "Applications.Amt Financed",
+              "nativeQueryRef": "Amt Financed",
+              "active": false
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Applications"
+                    }
+                  },
+                  "Property": "% Joint"
+                }
+              },
+              "queryRef": "Applications.% Joint",
+              "nativeQueryRef": "% Joint",
+              "active": false
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Applications"
+                    }
+                  },
+                  "Property": "Avg Cobuyer FICO"
+                }
+              },
+              "queryRef": "Applications.Avg Cobuyer FICO",
+              "nativeQueryRef": "Avg Cobuyer FICO",
+              "active": false
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Applications"
+                    }
+                  },
+                  "Property": "% Subvened"
+                }
+              },
+              "queryRef": "Applications.% Subvened",
+              "nativeQueryRef": "% Subvened",
+              "active": false
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Applications"
+                    }
+                  },
+                  "Property": "Avg Mfr Rebate"
+                }
+              },
+              "queryRef": "Applications.Avg Mfr Rebate",
+              "nativeQueryRef": "Avg Mfr Rebate",
+              "active": false
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Applications"
+                    }
+                  },
+                  "Property": "% FTB"
+                }
+              },
+              "queryRef": "Applications.% FTB",
+              "nativeQueryRef": "% FTB",
+              "active": false
+            }
+          ]
+        }
+      }
+    },
+    "visualContainerObjects": {
+      "background": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "color": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#FFFFFF'"
+                    }
+                  }
+                }
+              }
+            },
+            "transparency": {
+              "expr": {
+                "Literal": {
+                  "Value": "0D"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  "filterConfig": {
+    "filters": [
+      {
+        "name": "c86d4b12ddb163732097",
+        "field": {
+          "Column": {
+            "Expression": {
+              "SourceRef": {
+                "Entity": "Applications"
+              }
+            },
+            "Property": "VINTAGE_OFFER"
+          }
+        },
+        "type": "Categorical"
+      },
+      {
+        "name": "b435e678ca37404c22d7",
+        "field": {
+          "Measure": {
+            "Expression": {
+              "SourceRef": {
+                "Entity": "Applications"
+              }
+            },
+            "Property": "Application Count"
+          }
+        },
+        "type": "Advanced"
+      },
+      {
+        "name": "aa1b88d0096e033e7065",
+        "field": {
+          "Measure": {
+            "Expression": {
+              "SourceRef": {
+                "Entity": "Applications"
+              }
+            },
+            "Property": "Approvals"
+          }
+        },
+        "type": "Advanced"
+      },
+      {
+        "name": "f1c47226e7e50075db45",
+        "field": {
+          "Measure": {
+            "Expression": {
+              "SourceRef": {
+                "Entity": "Applications"
+              }
+            },
+            "Property": "Purchases"
+          }
+        },
+        "type": "Advanced"
+      },
+      {
+        "name": "d8b7e299dd60eed7da01",
+        "field": {
+          "Measure": {
+            "Expression": {
+              "SourceRef": {
+                "Entity": "Applications"
+              }
+            },
+            "Property": "Approval Rate"
+          }
+        },
+        "type": "Advanced"
+      },
+      {
+        "name": "6ab0e5a6c6066a153870",
+        "field": {
+          "Measure": {
+            "Expression": {
+              "SourceRef": {
+                "Entity": "Applications"
+              }
+            },
+            "Property": "Purchase Rate"
+          }
+        },
+        "type": "Advanced"
+      },
+      {
+        "name": "4bd3e223863004518aa6",
+        "field": {
+          "Measure": {
+            "Expression": {
+              "SourceRef": {
+                "Entity": "Applications"
+              }
+            },
+            "Property": "Purchase / Approval"
+          }
+        },
+        "type": "Advanced"
+      },
+      {
+        "name": "6218106ec7d6b7c004d7",
+        "field": {
+          "Measure": {
+            "Expression": {
+              "SourceRef": {
+                "Entity": "Applications"
+              }
+            },
+            "Property": "Avg APR"
+          }
+        },
+        "type": "Advanced"
+      },
+      {
+        "name": "1cf5366085a6d02c8b23",
+        "field": {
+          "Measure": {
+            "Expression": {
+              "SourceRef": {
+                "Entity": "Applications"
+              }
+            },
+            "Property": "Amt Financed"
+          }
+        },
+        "type": "Advanced"
+      },
+      {
+        "name": "7f6da8423279bb03240a",
+        "field": {
+          "Measure": {
+            "Expression": {
+              "SourceRef": {
+                "Entity": "Applications"
+              }
+            },
+            "Property": "% Joint"
+          }
+        },
+        "type": "Advanced"
+      },
+      {
+        "name": "4361df9e163cb1bb0009",
+        "field": {
+          "Measure": {
+            "Expression": {
+              "SourceRef": {
+                "Entity": "Applications"
+              }
+            },
+            "Property": "Avg Cobuyer FICO"
+          }
+        },
+        "type": "Advanced"
+      },
+      {
+        "name": "6140b8ea0d0391d21051",
+        "field": {
+          "Measure": {
+            "Expression": {
+              "SourceRef": {
+                "Entity": "Applications"
+              }
+            },
+            "Property": "% Subvened"
+          }
+        },
+        "type": "Advanced"
+      },
+      {
+        "name": "faca1f3fe2644669e385",
+        "field": {
+          "Measure": {
+            "Expression": {
+              "SourceRef": {
+                "Entity": "Applications"
+              }
+            },
+            "Property": "Avg Mfr Rebate"
+          }
+        },
+        "type": "Advanced"
+      },
+      {
+        "name": "8c2f85ca9a00050431e8",
+        "field": {
+          "Measure": {
+            "Expression": {
+              "SourceRef": {
+                "Entity": "Applications"
+              }
+            },
+            "Property": "% FTB"
+          }
+        },
+        "type": "Advanced"
+      }
+    ]
+  }
+}

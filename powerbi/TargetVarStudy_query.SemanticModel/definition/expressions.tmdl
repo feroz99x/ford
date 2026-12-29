@@ -1,0 +1,5 @@
+expression 'Billing Project' = "ml-cap-rv-uk-i-d-400" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]
+	lineageTag: 7a1c4e20-6b51-4d11-9c01-a1b2c3d4e501
+	queryGroup: Parameters
+
+	annotation PBI_ResultType = Text
